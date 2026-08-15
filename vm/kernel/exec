@@ -1,1 +1,0 @@
-qemu-system-x86_64 -cpu YongFeng -kernel bzImage -hda rootfs.img -append "root=/dev/sda rw console=ttyS0 earlyprintk=serial init=/bin/sh" -nographic
