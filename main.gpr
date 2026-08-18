@@ -1,0 +1,18 @@
+project Main is
+    for Source_Dirs use ("src");
+    for Object_Dir use "build/obj";
+    for Exec_Dir use "build/bin";
+    for Main use ("main.adb");
+
+    package Compiler is
+        for Switches ("Ada") use (
+            "-O2",
+            "-gnata",
+            "-gnatwa",  -- equivalente ao -Wall
+            "-gnatw.a", -- equivalente ao -Wextra
+            "-gnatwe",  -- equivalente ao -Werror
+            "-gnatyg",  -- exige formatação padrão GNAT
+            "-gnaty4"   -- tab de 4 espaços
+        );
+    end Compiler;
+end Main;
