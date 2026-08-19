@@ -5,21 +5,29 @@ with relib.ethernet;
 generic
 	type Engine is private;
 package relib.nic is
+ 	subtype Observer is Conditional_Data_Observer;
+ 	subtype Observed is Conditionally_Data_Observed;
+
+	subtype Address is ethernet.Address;
+	subtype ProtocolNumber is ethernet.Protocol;
+
+	type FrameBuffer is array (postive range <>) of ethernet.frame;
+
 	type NIC is new ConditionalDataObserved with record
-	begin
-	 	subtype Observer is Conditional_Data_Observer;
-	 	subtype Observed is Conditionally_Data_Observed;
-
 		BUFFER_SIZE : Positive;
-
-		subtype Address is ethernet.Address;
-		subtype ProtocolNumber is ethernet.Protocol;
-
+		addr : Address;
 		-- Statistics?
-		-- ethernet.frame;
+		buffer : FrameBuffer;
 	end record;
 
-	function send(dst : Address, prot : ProtocolNumber, data : Storage_array(Range of Positive<>), size : Positive) returns Integer;
-	function receive(src : Address, prot : ProtocolNumber, data : Storage_array(Range of Positive<>), size : Positive) returns Integer;
+	function send(self : NIC; dst : Address; prot : ProtocolNumber; data : Storage_array; size : Positive) return Integer;
+	function receive(self : NIC; src : Address; prot : ProtocolNumber; data : Storage_Array; size : Positive) return Integer;
 
+	function alloc (self : NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer;
+	function send (self : NIC; buf : FrameBuffer) return Integer;
+	procedure free (self : NIC; buf : FrameBuffer);
+	function unmarshal (self : NIC; buf : FrameBuffer; src : Address; dst : Address; data : Storage_Array; size : Positive) return Integer;
+
+	procedure attach(self : NIC; obs : Observer; prot : ProtocolNumber);
+	procedure detach(self : NIC; obs : Observer; prot : ProtocolNumber);
 end relib.nic;
