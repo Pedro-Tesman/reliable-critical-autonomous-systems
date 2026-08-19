@@ -1,6 +1,6 @@
 with Ada.Text_IO;
 
-procedure Main is
+procedure main is
 begin
     Ada.Text_IO.Put_Line ("Placeholder.");
-end Main;
+end main;
