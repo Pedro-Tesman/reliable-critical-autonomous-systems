@@ -30,6 +30,6 @@ package relib.protocol is
 
 	function receive(self : Protocol; obs : Observer; prot : ProtocolNumber; buf : NIC.FrameBuffer) return Integer;
 
-	type Packet is null record -- @TODO
+	type Packet is null record; -- @TODO
 
 end relib.protocol;
