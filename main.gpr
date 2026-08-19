@@ -1,5 +1,5 @@
 project Main is
-    for Source_Dirs use ("lib/src");
+    for Source_Dirs use ("lib/src", "lib/specs");
     for Object_Dir use "build/obj";
     for Exec_Dir use "build/bin";
     for Main use ("main.adb");
@@ -11,7 +11,7 @@ project Main is
             "-gnatwa",  -- equivalente ao -Wall
             "-gnatw.a", -- equivalente ao -Wextra
             "-gnatwe",  -- equivalente ao -Werror
-            "-gnatyg",  -- exige formatação padrão GNAT
+            "-gnatyt",  -- exige formatação padrão GNAT
             "-gnaty4"   -- tab de 4 espaços
         );
     end Compiler;
