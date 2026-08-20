@@ -1,9 +1,11 @@
 with obslib.observer; use obslib.observer;
+with Standard;
 
 package obslib.observed is
 	type Conditional_Data_Observed is interface;
 
 	type Observers is Array (Integer range <>) of ConcurrentObserver;
+
 	type ConcurrentObserved is abstract tagged record
 		observers : Observers;
 	end record;

@@ -4,7 +4,8 @@ package obslib.observer is
 	type Conditional_Data_Observer is interface;
 
 	type dataArray is Array(Integer range <>) of D;
-        type ConcurrentObserver(N : Positive) is abstract tagged record
+
+	type ConcurrentObserver(N : Positive) is abstract tagged record
 		semaphore : Semaphore(N);
 		data : dataArray;
 	end record;

@@ -1,0 +1,22 @@
+with System.Storage_Elements; use System.Storage_Elements;
+with Interfaces.C; use Interfaces.C;
+with concurrency; use concurrency;
+with System; use System;
+
+package relib.engine is
+	type MAC is new Storage_Array(0..6);
+
+	type Engine is record
+		mac	: System.Address;
+		fd	: int;
+		buffer	: System.Address;
+		buflen	: int;
+
+		sem : Semaphore(10);
+	end record; -- Just ethernet now
+	subtype E is Engine; -- Relabeling
+
+  	function send(self:E; to:in MAC; data :in Storage_Array) return Boolean;
+	function recv(self:E; from:out MAC; data :out Storage_Array) return Boolean;
+	procedure open(self:E);
+end relib.engine;
