@@ -13,8 +13,8 @@ package relib.Communicator is
 		addr	: Address;
 	end record;
 
-	function send(self : Communicator; message : Message) return Boolean;
-	function receive(self : Communicator; message : Message) return Boolean;
+	function send(self : access Communicator; message : in Message) return Boolean;
+	function receive(self : access Communicator; message : out Message) return Boolean;
 
 	-- Private
 end relib.Communicator;

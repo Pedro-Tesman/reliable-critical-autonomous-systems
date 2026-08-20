@@ -8,8 +8,8 @@ package obslib.observed is
 		observers : Observers;
 	end record;
 
-	procedure attach(self : in out ConcurrentObserved; other : in ConcurrentObserver; condition : in C) is abstract;
-	procedure detach(self : in out ConcurrentObserved; other : in ConcurrentObserver; condition : in C) is abstract;
+	procedure attach(self : access ConcurrentObserved; other : access ConcurrentObserver; condition : in C) is abstract;
+	procedure detach(self : access ConcurrentObserved; other : access ConcurrentObserver; condition : in C) is abstract;
 
-	function notify(self : in out ConcurrentObserved; condition : in C; data : in D) return Boolean is abstract;
+	function notify(self : access ConcurrentObserved; condition : access C; data : access D) return Boolean is abstract;
 end obslib.observed;

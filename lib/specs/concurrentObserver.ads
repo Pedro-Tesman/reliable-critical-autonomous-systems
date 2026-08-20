@@ -9,7 +9,7 @@ package obslib.observer is
 		data : dataArray;
 	end record;
 
-        procedure update(self : in out ConcurrentObserver; condition : in C; data : in D) is abstract;
-        procedure updated(self : in out ConcurrentObserver; data : out D) is abstract;
+        procedure update(self : access ConcurrentObserver; condition : access C; data : access D) is abstract;
+        procedure updated(self : access ConcurrentObserver; data : access D) is abstract;
 
 end obslib.observer;
