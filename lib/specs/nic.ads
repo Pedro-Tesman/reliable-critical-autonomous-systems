@@ -23,11 +23,11 @@ package relib.nic is
 	function send(self : NIC; dst : Address; prot : ProtocolNumber; data : Storage_array; size : Positive) return Integer;
 	function receive(self : NIC; src : Address; prot : ProtocolNumber; data : Storage_Array; size : Positive) return Integer;
 
-	function alloc (self : NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer;
-	function send (self : NIC; buf : FrameBuffer) return Integer;
-	procedure free (self : NIC; buf : FrameBuffer);
-	function unmarshal (self : NIC; buf : FrameBuffer; src : Address; dst : Address; data : Storage_Array; size : Positive) return Integer;
+	function alloc (self : NIC; dst : Address; prot : ProtocolNumber; size : Positive) return access FrameBuffer;
+	function send (self : NIC; buf : access FrameBuffer) return Integer;
+	procedure free (self : NIC; buf : access FrameBuffer);
+	function unmarshal (self : NIC; buf : access FrameBuffer; src : Address; dst : Address; data : Storage_Array; size : Positive) return Integer;
 
-	procedure attach(self : NIC; obs : Observer; prot : ProtocolNumber);
-	procedure detach(self : NIC; obs : Observer; prot : ProtocolNumber);
+	procedure attach(self : NIC; obs : access Observer; prot : ProtocolNumber);
+	procedure detach(self : NIC; obs : access Observer; prot : ProtocolNumber);
 end relib.nic;

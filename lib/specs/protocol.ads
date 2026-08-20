@@ -22,13 +22,13 @@ package relib.protocol is
 		-- Data[MTU]
 	end record;
 
-	function alloc (self : Protocol; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer;
-	function send (self : Protocol; buf : FrameBuffer) return Integer;
+	function alloc (self : Protocol; dst : Address; prot : ProtocolNumber; size : Positive) return access FrameBuffer;
+	function send (self : Protocol; from : Address; to : Address; data : Storage_Array; size : Positive) return Integer;
 
-	procedure attach(self : Protocol; obs : Observer; addr : Adress);
-	procedure detach(self : Protocol; obs : Observer; addr : Adress);
+	procedure attach(self : Protocol; obs : access Observer; addr : Adress);
+	procedure detach(self : Protocol; obs : access Observer; addr : Adress);
 
-	function receive(self : Protocol; obs : Observer; prot : ProtocolNumber; buf : NIC.FrameBuffer) return Integer;
+	function receive(self : Protocol; from : Address; data : Storage_Array; size : Positive) return Integer;
 
 	type Packet is null record; -- @TODO
 
