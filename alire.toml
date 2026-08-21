@@ -1,9 +1,0 @@
-name = "reliable_critical_autonomous_system"
-description = "sistema autônomo crítico confiável"
-version = "0.1.0"
-authors = ["Pedro Henrique Tesman Mansani da Silva", "Thiago Seberino Pereira"]
-licenses = "GPL-3.0-or-later"
-
-project-files = ["main.gpr"]
-executables = ["main"]
-

@@ -23,9 +23,6 @@ build-ada:
 clean-ada: clean-ada-build clean-ada-cache
 
 clean-ada-build:
-	rm -rf build/bin/* build/obj/* alire.zip alire config
-
-clean-ada-cache:
-	rm -rf ~/.config/alire ~/.local/share/alire
+	rm -rf build/bin/* build/obj/* config
 
 .PHONY: all up-vms stop-vms build-ada clean-ada clean-ada-build clean-ada-cache
