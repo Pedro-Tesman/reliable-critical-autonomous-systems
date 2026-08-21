@@ -15,14 +15,14 @@ stop-vms:
 	killall qemu-system-x86_64
 
 build-ada:
-	@echo "[SETUP] :: Setting up Ada environment..."
-	@mkdir -p build/bin
-	@curl -L -o alire.zip https://github.com/alire-project/alire/releases/download/v2.1.1/alr-2.1.1-bin-x86_64-linux.zip	
-	@unzip -j -o alire.zip bin/alr -d build/bin
-	@rm alire.zip
-	@chmod +x build/bin/alr
-	@./build/bin/alr --non-interactive build
-	@echo "[SETUP] :: Running placeholder program..."
+#	@echo "[SETUP] :: Setting up Ada environment..."
+#	@mkdir -p build/bin
+#	@curl -L -o alire.zip https://github.com/alire-project/alire/releases/download/v2.1.1/alr-2.1.1-bin-x86_64-linux.zip	
+#	@unzip -j -o alire.zip bin/alr -d build/bin
+#-	@rm alire.zip
+#	@chmod +x build/bin/alr
+#	@./build/bin/alr --non-interactive build
+#	@echo "[SETUP] :: Running placeholder program..."
 	@./build/bin/alr run
 
 clean-ada: clean-ada-build clean-ada-cache
