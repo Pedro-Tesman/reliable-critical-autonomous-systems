@@ -1,4 +1,5 @@
 with Ada.Text_IO;
+with relib.engine; use relib.engine;
 
 procedure main is
 begin

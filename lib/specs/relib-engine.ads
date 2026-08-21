@@ -16,7 +16,7 @@ package relib.engine is
 	end record; -- Just ethernet now
 	subtype E is Engine; -- Relabeling
 
-  	function send(self:E; to:in MAC; data :in Storage_Array) return Boolean;
-	function recv(self:E; from:out MAC; data :out Storage_Array) return Boolean;
-	procedure open(self:E);
+  	function send(self: access E; to:in MAC; data :in Storage_Array) return Boolean;
+	function recv(self: access E; from:out MAC; data :out Storage_Array) return Boolean;
+	procedure open(self: access E);
 end relib.engine;

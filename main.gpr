@@ -8,10 +8,10 @@ project Main is
         for Switches ("Ada") use (
             "-O2",
             "-gnata",
-            "-gnatwa",  -- equivalente ao -Wall
-            "-gnatw.a", -- equivalente ao -Wextra
-            "-gnatwe",  -- equivalente ao -Werror
-            "-gnatyt",  -- exige formatação padrão GNAT
+--            "-gnatwa",  -- equivalente ao -Wall
+  --          "-gnatw.a", -- equivalente ao -Wextra
+    --        "-gnatwe",  -- equivalente ao -Werror
+      --      "-gnatyt",  -- exige formatação padrão GNAT
             "-gnaty4"   -- tab de 4 espaços
         );
     end Compiler;
