@@ -1,7 +1,6 @@
 protected body signalhandler is
-
    procedure sigiohandler is
    begin
-      null;
+		null;
    end Handle;
 end SIGIO_Handler;

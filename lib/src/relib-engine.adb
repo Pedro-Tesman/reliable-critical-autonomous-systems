@@ -25,7 +25,7 @@ package body relib.engine is
 
 		self.addr.sll_family := AF_PACKET;		-- raw socket
 		self.addr.sll_ifindex := ifr.ifr_ifindex;	-- net interface
-		self.addr.sll_protocol := RawSockets.ETH_P_ALL;		-- all packets (@TODO prob not cool)
+		self.addr.sll_protocol := RawSockets.ETH_LOCAL_EXP1; -- specific not used type
 
 		ret := bind (self.fd, self.addr'Address, self.addr'size/8);
 		if ret < 0 then
@@ -46,7 +46,7 @@ package body relib.engine is
 		end if;
 	end;
 
-	function send(self:in out E; to:in MAC; data :in Storage_Array) return Boolean is
+	procedure send(self:in out E; to:in MAC; data :in Storage_Array) is
 		Frame : Storage_Array (0 .. 13 + data'Length);
 		s : int;
 	begin
@@ -58,7 +58,7 @@ package body relib.engine is
 			Frame (6 + I) := self.e_mac (I);
 		end loop;
 
-		Frame (12) := 16#B5#;   -- byte alto
+		Frame (12) := 16#B5#;   -- byte alto @TODO parametrize
 		Frame (13) := 16#88#;   -- byte baixo
 
 		for I in data'Range loop
@@ -68,19 +68,17 @@ package body relib.engine is
 		self.addr.sll_addr := to'Address;
 		self.addr.sll_halen := 6;
 
-		s := sendto (sockfd    => self.fd,
+		s := sendto (sockfd=> self.fd,
 					buf       => Frame'Address,
 					len       => Frame'Length,
 					flags     => 0,
 					dest_addr => self.addr'Address,
 					addrlen   => self.addr'Size / 8);
-		return true;
 	end send;
 
-	function recv(self:in out E; from:out MAC; data :out Storage_Array) return Boolean is
+	procedure recv(self:in out E; from:out MAC; data :out Storage_Array) is
 		s : int;
 	begin
 		s := recvfrom(self.fd, data'Address, data'length, 0, System.Null_Address, System.Null_Address);
-		return true;
 	end;
 end relib.engine;
