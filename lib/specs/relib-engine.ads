@@ -6,7 +6,7 @@ with System; use System;
 package relib.engine is
 	type MAC is new Storage_Array(0..6);
 
-	type Engine is record
+	type Engine is tagged limited record
 		mac	: System.Address;
 		fd	: int;
 		buffer	: System.Address;
@@ -16,7 +16,7 @@ package relib.engine is
 	end record; -- Just ethernet now
 	subtype E is Engine; -- Relabeling
 
-  	function send(self: access E; to:in MAC; data :in Storage_Array) return Boolean;
-	function recv(self: access E; from:out MAC; data :out Storage_Array) return Boolean;
-	procedure open(self: access E);
+  	function send(self: in out E; to:in MAC; data :in Storage_Array) return Boolean;
+	function recv(self: in out E; from:out MAC; data :out Storage_Array) return Boolean;
+	procedure open(self: in out E);
 end relib.engine;

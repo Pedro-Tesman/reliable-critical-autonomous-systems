@@ -5,6 +5,6 @@ package concurrency is
 		function count return Natural;
 	private
 		Using : Natural := 0;
-		Max : Positive := 0;
+		Max : Positive := N;
 	end Semaphore;
 end concurrency;

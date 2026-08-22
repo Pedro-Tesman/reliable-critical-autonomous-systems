@@ -7,7 +7,7 @@ package RawSockets is
 	-- all this garbage is just importing these primitives from C.
 	AF_PACKET : constant := 17;
 	SOCK_RAW  : constant := 3;
-	ETH_P_ALL : constant := 3;
+	ETH_P_ALL : constant := 16#0608#;
 
 	type sockaddr_ll is record
 		sll_family   : unsigned_short; -- AF_PACKET
