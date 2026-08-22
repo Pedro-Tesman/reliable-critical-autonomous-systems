@@ -4,9 +4,9 @@ with Interfaces.C; use Interfaces;
 
 package body relib.engine is
 	procedure open(self: in out E) is
-		addr: sockaddr_ll;
 		ifr	: ifreq;
 		ret	: int;
+		socketFlags : Unsigned_32;
 	begin
 		-- open fd (file descriptor)
 		self.fd := socket(AF_PACKET, SOCK_RAW, ETH_P_ALL);
@@ -23,19 +23,58 @@ package body relib.engine is
 			return;
 		end if;
 
-		addr.sll_family := AF_PACKET;		-- raw socket
-		addr.sll_ifindex := ifr.ifr_ifindex;	-- net interface
-		addr.sll_protocol := RawSockets.ETH_P_ALL;		-- all packets (@TODO prob not cool)
-		ret := bind (self.fd, addr'Address, addr'size/8);
+		self.addr.sll_family := AF_PACKET;		-- raw socket
+		self.addr.sll_ifindex := ifr.ifr_ifindex;	-- net interface
+		self.addr.sll_protocol := RawSockets.ETH_P_ALL;		-- all packets (@TODO prob not cool)
+
+		ret := bind (self.fd, self.addr'Address, self.addr'size/8);
 		if ret < 0 then
 			self.fd := close (self.fd);
+			return;
+		end if;
+
+		-- fcntl to generate sigio interruptions
+		-- socketFlags := fcntl(self.fd, F_GETFL, 0) or O_ASYNC;
+		if fcntl (self.fd, F_SETFL, O_ASYNC) < 0 then
+			-- ?
+			return;
+		end if;
+
+		if fcntl (self.fd, F_SETOWN, getpid) < 0 then
+			-- ?
 			return;
 		end if;
 	end;
 
 	function send(self:in out E; to:in MAC; data :in Storage_Array) return Boolean is
+		Frame : Storage_Array (0 .. 13 + data'Length);
+		s : int;
 	begin
-		return false;
+		for I in Storage_Offset(0) .. Storage_Offset(5) loop
+			Frame (I) := to (I);
+		end loop;
+
+		for I in Storage_Offset(0) .. Storage_Offset(5)  loop
+			Frame (6 + I) := self.e_mac (I);
+		end loop;
+
+		Frame (12) := 16#B5#;   -- byte alto
+		Frame (13) := 16#88#;   -- byte baixo
+
+		for I in data'Range loop
+			Frame (14 + (I - data'First)) := data (I);
+		end loop;
+
+		self.addr.sll_addr := to'Address;
+		self.addr.sll_halen := 6;
+
+		s := sendto (sockfd    => self.fd,
+					buf       => Frame'Address,
+					len       => Frame'Length,
+					flags     => 0,
+					dest_addr => self.addr'Address,
+					addrlen   => self.addr'Size / 8);
+		return true;
 	end send;
 
 	function recv(self:in out E; from:out MAC; data :out Storage_Array) return Boolean is

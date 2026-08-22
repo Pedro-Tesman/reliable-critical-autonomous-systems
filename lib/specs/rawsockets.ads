@@ -1,6 +1,7 @@
 with Interfaces.C; use Interfaces.C; -- Here we go again...
 with Interfaces.C.Strings; use Interfaces.C.Strings;
 with System;
+with Interfaces; use Interfaces;
 
 package RawSockets is
 	-- As Ada does not have its own native raw socket interface (as fars as I found out),
@@ -8,7 +9,7 @@ package RawSockets is
 	AF_PACKET : constant := 17;
 	SOCK_RAW  : constant := 3;
 	ETH_P_ALL : constant := 16#0608#;
-
+	ETH_LOCAL_EXP1   : constant := 16#B588#;   -- 0x88B5 em rede
 	type sockaddr_ll is record
 		sll_family   : unsigned_short; -- AF_PACKET
 		sll_protocol : unsigned_short; -- ETH_P_ALL
@@ -38,8 +39,22 @@ package RawSockets is
 	function recvfrom (sockfd : int; buf : System.Address; len : size_t; flags : int; src_addr : System.Address; addrlen : System.Address) return int;
 	pragma Import (C, recvfrom, "recvfrom");
 
+	function sendto (sockfd : int; buf : System.Address; len : size_t; flags : int; dest_addr : System.Address; addrlen : int) return int;
+	pragma Import (C, sendto, "sendto");
+
 	function close (sockfd : int) return int;
 	pragma Import (C, close, "close");
 
 	SIOCGIFINDEX : constant unsigned_long := 16#8933#; -- I personally do not know a shit about this
+
+	F_SETOWN : constant int := 8;  --
+	F_SETFL  : constant int := 4;  --
+	F_GETFL  : constant int := 3;
+	O_ASYNC  : constant int := 16#2000#; --
+
+	function fcntl (fd : int; cmd : int; arg : int) return int;
+	pragma Import (C, fcntl, "fcntl");
+
+	function getpid return int;
+	pragma Import (C, getpid, "getpid");
 end RawSockets;

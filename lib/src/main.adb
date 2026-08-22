@@ -1,18 +1,13 @@
 with Ada.Text_IO;
 with relib.engine; use relib.engine;
-with System.Storage_Elements;
+with System.Storage_Elements; use System.Storage_Elements;
 
 procedure main is
 	E : Engine;
-	st: System.Storage_Elements.Storage_Array(0..20);
-	mc: MAC;
+	st : Storage_Array (0 .. 63) := (others => 0);
+	mc : MAC := (others => 16#FF#);
 	v : Boolean;
 begin
 	E.open;
-	v := E.recv(from => mc, data => st);
-	for I in st'Range loop
-		Ada.Text_IO.Put (Integer'Image (Integer (st (I))));
-		Ada.Text_IO.Put (" ");
-	end loop;
-Ada.Text_IO.New_Line;
+	v := E.send(mc, st);
 end main;
