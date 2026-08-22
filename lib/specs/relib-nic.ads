@@ -1,10 +1,9 @@
 with obslib.observed; use obslib.observed;
+with relib.engine; use relib.engine;
 with System.Storage_Elements; use System.Storage_Elements;
-with obslib.observer; use obslib.observer;
 with relib.ethernet;
+with obslib.observer; use obslib.observer;
 
-generic
-	type Engine is private;
 package relib.nic is
  	subtype Observer is Conditional_Data_Observer;
  	subtype Observed is Conditional_Data_Observed;
@@ -15,6 +14,7 @@ package relib.nic is
 	type FrameBuffer is array (Positive range <>) of ethernet.Frame;
 
 	type NIC is new Conditional_Data_Observed with record
+		eng : Engine;
 		BUFFER_SIZE : Positive;
 		addr : Address;
 		-- Statistics?

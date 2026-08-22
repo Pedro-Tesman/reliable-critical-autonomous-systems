@@ -1,21 +1,24 @@
-package body Concurrency is
+package body concurrency is
 
-	protected body Semaphore is
-	entry Acquire when Using < Max is
-	begin
-		Using := Using + 1;
-	end Acquire;
+   protected body Semaphore is
 
-	procedure Release is
-	begin
-		if Using > 0 then
-			Using := Using - 1;
-		end if;
-	end Release;
+      entry P when Value > 0 is
+      begin
+         Value := Value - 1;
+      end P;
 
-	function Count return Natural is
-	begin
-		return Using;
-	end Count;
-end Semaphore;
-end Concurrency;
+      procedure V is
+      begin
+         if Value < Max then
+            Value := Value + 1;
+         end if;
+      end V;
+
+      function Count return Natural is
+      begin
+         return Value;
+      end Count;
+
+   end Semaphore;
+
+end concurrency;

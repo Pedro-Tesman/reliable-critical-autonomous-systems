@@ -1,12 +1,17 @@
-with Ada.Text_IO;
-with relib.engine; use relib.engine;
-with System.Storage_Elements; use System.Storage_Elements;
+with Ada.Text_IO; use Ada.Text_IO;
+with obslib;
+with obslib.observer;
+with obslib.observed;
 
 procedure main is
-	E : Engine;
-	st : Storage_Array (0 .. 63) := (others => 0);
-	mc : MAC := (others => 16#FF#);
+	type Buffer_Access is access all Integer;
+	type Protocol_Number is (P_ARP, P_IP);
+
+	package My_Obslib is new obslib (D => Buffer_Access, C => Protocol_Number);
+	package My_Observer is new My_Obslib.Observer;
+	package My_Observed is new My_Obslib.Observed (Observer_Pkg => My_Observer);
+	use My_Observer;
+	use My_Observed;
 begin
-	E.open;
-	E.send(mc, st);
+	null;
 end main;
