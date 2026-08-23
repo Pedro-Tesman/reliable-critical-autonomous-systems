@@ -34,8 +34,8 @@ package relib.nic is
 
 	procedure init(self : in out NIC);
 
-	function send(self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_array; size : in Positive) return Integer;
-	function receive(self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array; size : out Positive) return Integer;
+	function send(self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_array) return Integer;
+	function receive(self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer;
 
 	function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access;
 	function send (self : in out NIC; buf : FrameBuffer_Access) return Integer;

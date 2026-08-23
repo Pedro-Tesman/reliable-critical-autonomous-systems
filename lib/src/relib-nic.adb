@@ -14,20 +14,15 @@ package body relib.nic is
 		end loop;
 	end init;
 
-	function send(self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_array; size : in Positive) return Integer is
-		Result : Integer;
+	function send(self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_array) return Integer is
 	begin
-		Result := self.eng.send (dst, data);
-		return Result;
+		return self.eng.send (dst, prot, data); -- easy like that?;
 	end send;
 
-	function receive(self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array; size : out Positive) return Integer is
+	function receive(self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer is
 		Result : Integer;
 	begin
-		Result := self.eng.recv (src, data);
-		prot := 0; -- @TODO
-		size := 1;
-		return Result;
+		return self.eng.recv (src, prot, data);
 	end receive;
 
 	function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access is
@@ -62,6 +57,7 @@ package body relib.nic is
 
 	function send (self : in out NIC; buf : FrameBuffer_Access) return Integer is
 		Dst     : Address;
+		Prot    : ProtocolNumber;
 		Payload : Storage_Array (0 .. Storage_Offset (buf.Size) - 1);
 	begin
 		if buf = null or else not buf.In_Use then
@@ -72,11 +68,13 @@ package body relib.nic is
 			Dst (I) := buf.Data (I);
 		end loop;
 
+		Prot := ProtocolNumber(buf.Data (12) * 253 + buf.Data (13) / 253); -- this sucks
+
 		for I in Payload'Range loop
 			Payload (I) := buf.Data (Storage_Offset (Header_Size) + I);
 		end loop;
 
-		return self.eng.send (Dst, Payload);
+		return self.eng.send (Dst, Prot, Payload);
 	end send;
 
 	procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is

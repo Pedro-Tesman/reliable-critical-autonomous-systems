@@ -46,7 +46,7 @@ package body relib.engine is
 		end if;
 	end;
 
-	function send(self:in out E; to:in MAC; data :in Storage_Array) return Integer is
+	function send(self:in out E; to:in MAC; prot : in ethernet.protocol; data :in Storage_Array) return Integer is
 		Frame : Storage_Array (0 .. 13 + data'Length);
 		s : int;
 	begin
@@ -58,8 +58,8 @@ package body relib.engine is
 			Frame (6 + I) := self.e_mac (I);
 		end loop;
 
-		Frame (12) := 16#B5#;   -- high order @TODO parametrize
-		Frame (13) := 16#88#;   -- low order
+		Frame (12) := Storage_Element(Integer(prot)  /  256);   -- high order
+		Frame (13) := Storage_Element(Integer(prot) mod 256);   -- low order
 
 		for I in data'Range loop
 			Frame (14 + (I - data'First)) := data (I);
@@ -78,7 +78,7 @@ package body relib.engine is
 		return Integer (s);
 	end send;
 
-	function recv(self:in out E; from:out MAC; data :out Storage_Array) return Integer is
+	function recv(self:in out E; from:out MAC; prot:out ethernet.Protocol; data :out Storage_Array) return Integer is
 		s : int;
 	begin
 		s := recvfrom(self.fd, data'Address, data'length, 0, System.Null_Address, System.Null_Address);
@@ -87,6 +87,7 @@ package body relib.engine is
 			from (i) := data (i + 6);
 		end loop;
 
+		prot := 0; -- By the 99th time, @TODO
 		return Integer (s);
 	end;
 end relib.engine;

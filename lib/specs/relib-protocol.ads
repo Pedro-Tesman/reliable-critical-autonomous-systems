@@ -11,6 +11,10 @@ package relib.protocol is
 
 	PROTO : constant ProtocolNumber := 42;
 
+	-- Poetic liberty to not make things more complex they need to be:
+	-- subtype Address is NIC.Address;
+	-- At least, for a while
+
 	type Address is record
 		Paddr    : relib.nic.Address;
 		Port_Num : Port;
@@ -27,7 +31,9 @@ package relib.protocol is
 	subtype Observer        is Proto_Observer.Conditional_Data_Observer;
 	subtype Observer_Access is Proto_Observer.Conditional_Data_Observer_Access;
 
-	Header_Size : constant := 4;
+	-- By a while, the message is an arbitrary array of bytes, no need of array
+	Header_Size : constant := 0;
+	Eth_Header_Size : constant := 14;
 
 	MTU : constant Positive := 50 - Header_Size;
 

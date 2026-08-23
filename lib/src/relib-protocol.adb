@@ -1,14 +1,8 @@
 with relib.ethernet;
 
 package body relib.protocol is
-
-	--   bytes 14..15 -> Src_Port (2 bytes, big-endian)
-	--   bytes 16..17 -> Dst_Port (2 bytes, big-endian)
-	--   bytes 18..63 -> payload
-	Eth_Header_Size : constant := 14;
-
 	-- package global, 'flavour' static
-	Shared_Observed : Poto_Observed.Conditionally_Data_Observed (Max_Observers);
+	Shared_Observed : Proto_Observed.Conditionally_Data_Observed (Max_Observers);
 
 	-- aux functions for dealing with the byte order
 	procedure Put_Port_Frame (F : in out relib.ethernet.Frame; At_Offset : Storage_Offset; P : Port) is
@@ -57,12 +51,11 @@ package body relib.protocol is
 			return -1; -- We are over alocation space on nic.buffer...
 		end if; -- @TODO enumerate code errors?
 
-		Put_Port_Frame (Buf.Data, Storage_Offset (Eth_Header_Size), From.Port_Num);
-		Put_Port_Frame (Buf.Data, Storage_Offset (Eth_Header_Size + 2), To.Port_Num);
+		-- Put_Port_Frame (Buf.Data, Storage_Offset (Eth_Header_Size), From.Port_Num);
+		-- Put_Port_Frame (Buf.Data, Storage_Offset (Eth_Header_Size + 2), To.Port_Num);
 
 		for I in Payload'Range loop
-			Buf.Data (Storage_Offset (Eth_Header_Size + Header_Size) + (I - Payload'First))
-			  := Payload (I);
+			Buf.Data (Storage_Offset (Eth_Header_Size + Header_Size) + (I - Payload'First)) := Payload (I);
 		end loop;
 
 		return Self.Nic.send (Buf);
