@@ -1,28 +1,112 @@
-with obslib.observed; use obslib.observed;
 with System.Storage_Elements; use System.Storage_Elements;
-with obslib.observer; use obslib.observer;
 with relib.ethernet;
 
 package body relib.nic is
-	procedure init(self : NIC) is
+	Header_Size : constant := 14;
+
+	procedure init(self : in out NIC) is
 	begin
 		self.eng.open;
+		self.addr := self.eng.e_mac;
+
+		for I in self.buffer'Range loop
+			self.buffer (I).In_Use := False;
+		end loop;
 	end init;
 
-	function send(self : NIC; dst : Address; prot : ProtocolNumber; data : Storage_array; size : Positive) return Integer is
+	function send(self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_array; size : in Positive) return Integer is
+		Result : Integer;
 	begin
-		null;
+		Result := self.eng.send (dst, data);
+		return Result;
 	end send;
-	function receive(self : NIC; src : Address; prot : ProtocolNumber; data : Storage_Array; size : Positive) return Integer is
+
+	function receive(self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array; size : out Positive) return Integer is
+		Result : Integer;
 	begin
-		null;
+		Result := self.eng.recv (src, data);
+		prot := 0; -- @TODO
+		size := 1;
+		return Result;
 	end receive;
 
-	function alloc (self : NIC; dst : Address; prot : ProtocolNumber; size : Positive) return access FrameBuffer;
-	function send (self : NIC; buf : access FrameBuffer) return Integer;
-	procedure free (self : NIC; buf : access FrameBuffer);
-	--function unmarshal (self : NIC; buf : access FrameBuffer; src : Address; dst : Address; data : Storage_Array; size : Positive) return Integer;
+	function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access is
+		Available : constant Natural := self.buffer (self.buffer'First).Data'Length - Header_Size;
+		Prot_Val  : constant Natural := Natural (ProtocolNumber'Pos (prot)) mod 65536;
+	begin
+		if size > Available then
+			return null; -- too big
+		end if;
 
-	--procedure attach(self : NIC; obs : access Observer; prot : ProtocolNumber);
-	--procedure detach(self : NIC; obs : access Observer; prot : ProtocolNumber);
+		for I in self.buffer'Range loop
+			if not self.buffer (I).In_Use then
+				self.buffer (I).In_Use := True;
+				self.buffer (I).Size   := size;
+				self.buffer (I).Owner  := 0; -- Is this really necessary @TODO?
+
+				for J in Storage_Offset (0) .. Storage_Offset (5) loop
+					self.buffer (I).Data (J)      := dst (J);
+					self.buffer (I).Data (6 + J)  := self.addr (J);
+				end loop;
+
+				self.buffer (I).Data (12) := Storage_Element (Prot_Val / 256); -- Scary math, but it only
+				self.buffer (I).Data (13) := Storage_Element (Prot_Val mod 256); -- manages the byte order
+
+				return self.buffer (I)'Unchecked_Access;
+			end if;
+		end loop;
+
+		-- No space, this is really bad
+		return null;
+	end alloc;
+
+	function send (self : in out NIC; buf : FrameBuffer_Access) return Integer is
+		Dst     : Address;
+		Payload : Storage_Array (0 .. Storage_Offset (buf.Size) - 1);
+	begin
+		if buf = null or else not buf.In_Use then
+			return -1;
+		end if;
+
+		for I in Storage_Offset (0) .. Storage_Offset (5) loop
+			Dst (I) := buf.Data (I);
+		end loop;
+
+		for I in Payload'Range loop
+			Payload (I) := buf.Data (Storage_Offset (Header_Size) + I);
+		end loop;
+
+		return self.eng.send (Dst, Payload);
+	end send;
+
+	procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
+	begin
+		if buf /= null then
+			buf.In_Use := False;
+			buf.Size   := 0;
+		end if;
+		buf := null;
+	end free;
+
+	function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
+	begin
+		if buf = null or else not buf.In_Use then
+			return -1;
+		end if;
+
+		if data'Length < buf.Size then
+			return -1; -- too small
+		end if;
+
+		for I in Storage_Offset (0) .. Storage_Offset (5) loop
+			dst (I) := buf.Data (I);
+			src (I) := buf.Data (6 + I);
+		end loop;
+
+		for I in 0 .. buf.Size - 1 loop
+			data (data'First + Storage_Offset (I)) := buf.Data (Storage_Offset (Header_Size + I));
+		end loop;
+
+		return buf.Size;
+	end unmarshal;
 end relib.nic;

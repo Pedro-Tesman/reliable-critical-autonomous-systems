@@ -11,7 +11,7 @@ package body relib.engine is
 		-- open fd (file descriptor)
 		self.fd := socket(AF_PACKET, SOCK_RAW, ETH_P_ALL);
 		if self.fd < 0 then
-			-- report error ?
+			self.fd := close (self.fd);
 			return;
 		end if;
 
@@ -36,17 +36,17 @@ package body relib.engine is
 		-- fcntl to generate sigio interruptions
 		-- socketFlags := fcntl(self.fd, F_GETFL, 0) or O_ASYNC;
 		if fcntl (self.fd, F_SETFL, O_ASYNC) < 0 then
-			-- ?
+			self.fd := close (self.fd);
 			return;
 		end if;
 
 		if fcntl (self.fd, F_SETOWN, getpid) < 0 then
-			-- ?
+			self.fd := close (self.fd);
 			return;
 		end if;
 	end;
 
-	procedure send(self:in out E; to:in MAC; data :in Storage_Array) is
+	function send(self:in out E; to:in MAC; data :in Storage_Array) return Integer is
 		Frame : Storage_Array (0 .. 13 + data'Length);
 		s : int;
 	begin
@@ -58,8 +58,8 @@ package body relib.engine is
 			Frame (6 + I) := self.e_mac (I);
 		end loop;
 
-		Frame (12) := 16#B5#;   -- byte alto @TODO parametrize
-		Frame (13) := 16#88#;   -- byte baixo
+		Frame (12) := 16#B5#;   -- high order @TODO parametrize
+		Frame (13) := 16#88#;   -- low order
 
 		for I in data'Range loop
 			Frame (14 + (I - data'First)) := data (I);
@@ -74,11 +74,19 @@ package body relib.engine is
 					flags     => 0,
 					dest_addr => self.addr'Address,
 					addrlen   => self.addr'Size / 8);
+
+		return Integer (s);
 	end send;
 
-	procedure recv(self:in out E; from:out MAC; data :out Storage_Array) is
+	function recv(self:in out E; from:out MAC; data :out Storage_Array) return Integer is
 		s : int;
 	begin
 		s := recvfrom(self.fd, data'Address, data'length, 0, System.Null_Address, System.Null_Address);
+
+		for i in Storage_Offset(0) .. Storage_Offset(5) loop
+			from (i) := data (i + 6);
+		end loop;
+
+		return Integer (s);
 	end;
 end relib.engine;

@@ -2,6 +2,7 @@ with Ada.Text_IO; use Ada.Text_IO;
 with obslib;
 with obslib.observer;
 with obslib.observed;
+with relib.nic; use relib.nic;
 
 procedure main is
 	type Buffer_Access is access all Integer;

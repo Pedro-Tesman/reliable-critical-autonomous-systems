@@ -3,9 +3,10 @@ with Interfaces.C; use Interfaces.C;
 with concurrency; use concurrency;
 with System; use System;
 with RawSockets; use RawSockets;
+with relib.ethernet;
 
 package relib.engine is
-	type MAC is new Storage_Array(0..5);
+	subtype MAC is ethernet.Address;
 
 	type Engine is tagged limited record
 		e_mac	: MAC;
@@ -18,7 +19,7 @@ package relib.engine is
 	end record; -- Just ethernet now
 	subtype E is Engine; -- Relabeling
 
-  	procedure send(self: in out E; to:in MAC; data :in Storage_Array);
-	procedure recv(self: in out E; from:out MAC; data :out Storage_Array);
+  	function send(self: in out E; to:in MAC; data :in Storage_Array) return Integer;
+	function recv(self: in out E; from:out MAC; data :out Storage_Array) return Integer;
 	procedure open(self: in out E);
 end relib.engine;
