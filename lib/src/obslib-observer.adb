@@ -6,8 +6,7 @@ package body obslib.observer is
 		begin
          if Count = Capacity then
             --  Full: drop the oldest pending notification so the newest
-            --  one (the most relevant, for a real-time reception path)
-            --  always gets through.
+            --  one (the more relevant, we hope) always gets through.
             Head := Head mod Capacity + 1;
             Count := Count - 1;
 			end if;
