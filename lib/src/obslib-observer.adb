@@ -24,7 +24,7 @@ package body obslib.observer is
 
    end Bounded_Queue;
 
-   overriding procedure Update
+	overriding procedure Update
      (Self      : in out Concurrent_Observer;
       Condition : in     C;
       Data      : in     D)
@@ -34,7 +34,7 @@ package body obslib.observer is
 		Self.Queue.Push (Data);
 	end Update;
 
-   function Updated (Self : in out Concurrent_Observer) return D is
+	function Updated (Self : in out Concurrent_Observer) return D is
 		Result : D;
 	begin
 		Self.Queue.Pop (Result);

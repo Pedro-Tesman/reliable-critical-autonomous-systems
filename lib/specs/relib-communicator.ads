@@ -4,16 +4,15 @@ with relib.message;  use relib.message;
 
 package relib.communicator is
 
-	-- Ammount of messages unitil start discarting
+	-- Ammount of messages until start discarding
 	Default_Capacity : constant Positive := 8;
 
 	type Communicator is
 	  new relib.protocol.Proto_Observer.Concurrent_Observer (Default_Capacity) with private;
 
 	procedure Init
-	  (Self    : in out Communicator;
-	   Channel : access relib.protocol.Protocol;
-	   Addr    : relib.protocol.Address);
+	  (Self : in out Communicator;
+	 Addr : relib.protocol.Address);
 
 	procedure Close (Self : in out Communicator);
 
@@ -21,14 +20,16 @@ package relib.communicator is
 
 	function Receive
 	  (Self : in out Communicator;
-	   Msg  : out relib.message.Message;
-	   From : out relib.protocol.Address) return Boolean;
+	 Msg  : out relib.message.Message;
+	 From : out relib.protocol.Address) return Boolean;
 
 private
 
+	type Protocol_Access is access all relib.protocol.Protocol;
+
 	type Communicator is
 	  new relib.protocol.Proto_Observer.Concurrent_Observer (Default_Capacity) with record
-		Channel : access relib.protocol.Protocol;
+		Channel : Protocol_Access;
 		Addr    : relib.protocol.Address;
 	end record;
 

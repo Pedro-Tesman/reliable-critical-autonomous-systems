@@ -1,110 +1,163 @@
 with System.Storage_Elements; use System.Storage_Elements;
+with Interfaces.C; use Interfaces.C; use type Interfaces.C.int;
 with relib.ethernet;
 
 package body relib.nic is
-	Header_Size : constant := 14;
+    Header_Size : constant := 14;
 
-	procedure init(self : in out NIC) is
-	begin
-		self.eng.open;
-		self.addr := self.eng.e_mac;
+    procedure init (self : in out NIC) is
+    begin
+        self.eng.open;
+        self.addr := self.eng.e_mac;
 
-		for I in self.buffer'Range loop
-			self.buffer (I).In_Use := False;
-		end loop;
-	end init;
+        for I in self.buffer'Range loop
+            self.buffer (I).In_Use := False;
+        end loop;
 
-	function send(self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_array) return Integer is
-	begin
-		return self.eng.send (dst, prot, data); -- easy like that?;
-	end send;
+        -- Passa o ponteiro da instancia para a task
+        self.Rx_Task.Start (self'Unchecked_Access);
+    end init;
 
-	function receive(self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer is
-		Result : Integer;
-	begin
-		return self.eng.recv (src, prot, data);
-	end receive;
+    function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer is
+    begin
+        return self.eng.send (dst, prot, data);
+    end send;
 
-	function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access is
-		Available : constant Natural := self.buffer (self.buffer'First).Data'Length - Header_Size;
-		Prot_Val  : constant Natural := Natural (ProtocolNumber'Pos (prot)) mod 65536;
-	begin
-		if size > Available then
-			return null; -- too big
-		end if;
+    function receive (self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer is
+    begin
+        return self.eng.recv (src, prot, data);
+    end receive;
 
-		for I in self.buffer'Range loop
-			if not self.buffer (I).In_Use then
-				self.buffer (I).In_Use := True;
-				self.buffer (I).Size   := size;
-				self.buffer (I).Owner  := 0; -- Is this really necessary @TODO?
+    function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access is
+        Available : constant Natural := self.buffer (self.buffer'First).Data'Length - Header_Size;
+        Prot_Val  : constant Natural := Natural (ProtocolNumber'Pos (prot)) mod 65536;
+    begin
+        if size > Available then
+            return null;
+        end if;
 
-				for J in Storage_Offset (0) .. Storage_Offset (5) loop
-					self.buffer (I).Data (J)      := dst (J);
-					self.buffer (I).Data (6 + J)  := self.addr (J);
-				end loop;
+        for I in self.buffer'Range loop
+            if not self.buffer (I).In_Use then
+                self.buffer (I).In_Use := True;
+                self.buffer (I).Size   := size;
+                self.buffer (I).Owner  := 0;
 
-				self.buffer (I).Data (12) := Storage_Element (Prot_Val / 256); -- Scary math, but it only
-				self.buffer (I).Data (13) := Storage_Element (Prot_Val mod 256); -- manages the byte order
+                for J in Storage_Offset (0) .. Storage_Offset (5) loop
+                    self.buffer (I).Data (J)     := dst (J);
+                    self.buffer (I).Data (6 + J) := self.addr (J);
+                end loop;
 
-				return self.buffer (I)'Unchecked_Access;
-			end if;
-		end loop;
+                self.buffer (I).Data (12) := Storage_Element (Prot_Val / 256);
+                self.buffer (I).Data (13) := Storage_Element (Prot_Val mod 256);
 
-		-- No space, this is really bad
-		return null;
-	end alloc;
+                return self.buffer (I)'Unchecked_Access;
+            end if;
+        end loop;
 
-	function send (self : in out NIC; buf : FrameBuffer_Access) return Integer is
-		Dst     : Address;
-		Prot    : ProtocolNumber;
-		Payload : Storage_Array (0 .. Storage_Offset (buf.Size) - 1);
-	begin
-		if buf = null or else not buf.In_Use then
-			return -1;
-		end if;
+        return null;
+    end alloc;
 
-		for I in Storage_Offset (0) .. Storage_Offset (5) loop
-			Dst (I) := buf.Data (I);
-		end loop;
+    function send (self : in out NIC; buf : FrameBuffer_Access) return Integer is
+        Dst     : Address;
+        Prot    : ProtocolNumber;
+        Payload : Storage_Array (0 .. Storage_Offset (buf.Size) - 1);
+    begin
+        if buf = null or else not buf.In_Use then
+            return -1;
+        end if;
 
-		Prot := ProtocolNumber(Natural(buf.Data (12)) * 256 + Natural(buf.Data (13))); -- this sucks
+        for I in Storage_Offset (0) .. Storage_Offset (5) loop
+            Dst (I) := buf.Data (I);
+        end loop;
 
-		for I in Payload'Range loop
-			Payload (I) := buf.Data (Storage_Offset (Header_Size) + I);
-		end loop;
+        Prot := ProtocolNumber (Natural (buf.Data (12)) * 256 + Natural (buf.Data (13)));
 
-		return self.eng.send (Dst, Prot, Payload);
-	end send;
+        for I in Payload'Range loop
+            Payload (I) := buf.Data (Storage_Offset (Header_Size) + I);
+        end loop;
 
-	procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
-	begin
-		if buf /= null then
-			buf.In_Use := False;
-			buf.Size   := 0;
-		end if;
-		buf := null;
-	end free;
+        return self.eng.send (Dst, Prot, Payload);
+    end send;
 
-	function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
-	begin
-		if buf = null or else not buf.In_Use then
-			return -1;
-		end if;
+    procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
+    begin
+        if buf /= null then
+            buf.In_Use := False;
+            buf.Size   := 0;
+        end if;
+        buf := null;
+    end free;
 
-		if data'Length < buf.Size then
-			return -1; -- too small
-		end if;
+    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
+    begin
+        if buf = null or else not buf.In_Use then
+            return -1;
+        end if;
 
-		for I in Storage_Offset (0) .. Storage_Offset (5) loop
-			dst (I) := buf.Data (I);
-			src (I) := buf.Data (6 + I);
-		end loop;
+        if data'Length < Storage_Offset (buf.Size) then
+            return -1;
+        end if;
 
-		for I in 0 .. buf.Size - 1 loop
-			data (data'First + Storage_Offset (I)) := buf.Data (Storage_Offset (Header_Size + I));
-		end loop;
+        for I in Storage_Offset (0) .. Storage_Offset (5) loop
+            dst (I) := buf.Data (I);
+            src (I) := buf.Data (6 + I);
+        end loop;
 
-		return buf.Size;
-	end unmarshal;
+        for I in 0 .. buf.Size - 1 loop
+            data (data'First + Storage_Offset (I)) := buf.Data (Storage_Offset (Header_Size + I));
+        end loop;
+
+        return buf.Size;
+    end unmarshal;
+
+    function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access is
+    begin
+        for I in self.buffer'Range loop
+            if not self.buffer (I).In_Use then
+                self.buffer (I).In_Use := True;
+                self.buffer (I).Size   := len;
+                self.buffer (I).Owner  := 0;
+                for J in 0 .. len - 1 loop
+                    self.buffer (I).Data (Storage_Offset (J)) := data (data'First + Storage_Offset (J));
+                end loop;
+                return self.buffer (I)'Unchecked_Access;
+            end if;
+        end loop;
+        return null;
+    end alloc_rx;
+
+    task body Receive_Data_Task is
+		Owner : NIC_Access := null;
+		MAX_FRAME : constant := 2048;
+		fds : Boolean;
+    begin
+        accept Start (Ow : NIC_Access) do
+            Owner := Ow;
+        end Start;
+
+        loop
+            if not Owner.eng.wait_for_packet (-1) then
+                exit;
+            end if;
+
+            loop
+                declare
+                    data : Storage_Array (0 .. Storage_Offset (MAX_FRAME) - 1);
+                    src  : Address;
+                    prot : ProtocolNumber;
+                    len  : Integer;
+                    buf  : FrameBuffer_Access;
+                begin
+                    len := Owner.eng.recv (src, prot, data);
+                    exit when len <= 0;
+
+                    buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));
+                    if buf /= null then
+                        fds := Owner.Notify (prot, buf);
+                    end if;
+                end;
+            end loop;
+        end loop;
+    end Receive_Data_Task;
+
 end relib.nic;

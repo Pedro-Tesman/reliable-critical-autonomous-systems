@@ -40,12 +40,12 @@ package obslib.observer is
    type Concurrent_Observer (Capacity : Positive) is
      limited new Conditional_Data_Observer with private;
 
-   overriding procedure Update
+	overriding procedure Update
      (Self      : in out Concurrent_Observer;
       Condition : in     C;
       Data      : in     D);
 
-   function Updated (Self : in out Concurrent_Observer) return D;
+	function Updated (Self : in out Concurrent_Observer) return D;
    --  Blocks the calling task until a notification is available, then
    --  returns its data (FIFO order).
 
@@ -53,9 +53,9 @@ package obslib.observer is
 
 private
 
-   type Data_Array is array (Positive range <>) of D;
+	type Data_Array is array (Positive range <>) of D;
 
-   protected type Bounded_Queue (Capacity : Positive) is
+	protected type Bounded_Queue (Capacity : Positive) is
       procedure Push (Item : in D);
       entry Pop (Item : out D);
    private
@@ -65,7 +65,7 @@ private
       Count : Natural  := 0;
    end Bounded_Queue;
 
-   type Concurrent_Observer (Capacity : Positive) is
+	type Concurrent_Observer (Capacity : Positive) is
      limited new Conditional_Data_Observer with record
         Queue : Bounded_Queue (Capacity);
      end record;

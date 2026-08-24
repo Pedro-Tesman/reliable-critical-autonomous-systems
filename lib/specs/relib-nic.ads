@@ -1,46 +1,52 @@
 with obslib.observed;
 with obslib.observer;
-
 with relib.engine; use relib.engine;
 with System.Storage_Elements; use System.Storage_Elements;
 with relib.ethernet;
 
 package relib.nic is
-	subtype Address is ethernet.Address;
-	subtype ProtocolNumber is ethernet.Protocol;
+    subtype Address is ethernet.Address;
+    subtype ProtocolNumber is ethernet.Protocol;
 
-	subtype FrameBuffer is ethernet.FrameBuffer;
+    subtype FrameBuffer is ethernet.FrameBuffer;
 
-	subtype FrameBuffer_Access is ethernet.FrameBuffer_Access;
-	subtype FrameBuffer_Pool   is ethernet.FrameBuffer_Pool;
+    subtype FrameBuffer_Access is ethernet.FrameBuffer_Access;
+    subtype FrameBuffer_Pool   is ethernet.FrameBuffer_Pool;
 
-	function "=" (Left, Right : FrameBuffer_Access) return Boolean renames ethernet."=";
+    function "=" (Left, Right : FrameBuffer_Access) return Boolean renames ethernet."=";
 
-	package NIC_Obslib is new obslib (D => FrameBuffer_Access, C => ProtocolNumber);
-	package NIC_Observer is new NIC_Obslib.Observer;
-	package NIC_Observed is new NIC_Obslib.Observed (Observer_Pkg => NIC_Observer);
+    package NIC_Obslib is new obslib (D => FrameBuffer_Access, C => ProtocolNumber);
+    package NIC_Observer is new NIC_Obslib.Observer;
+    package NIC_Observed is new NIC_Obslib.Observed (Observer_Pkg => NIC_Observer);
 
-	subtype Observer is NIC_Observer.Conditional_Data_Observer;
+    subtype Observer is NIC_Observer.Conditional_Data_Observer;
+    subtype Observer_Access is NIC_Observer.Conditional_Data_Observer_Access;
+    subtype Observed is NIC_Observed.Conditionally_Data_Observed;
 
-	subtype Observer_Access is NIC_Observer.Conditional_Data_Observer_Access;
-	subtype Observed is NIC_Observed.Conditionally_Data_Observed;
+    type NIC;
+    type NIC_Access is access all NIC;
 
-	type NIC (Max_Observers : Positive; Buffer_Size : Positive) is limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
-		addr   : Address;
-		-- Statistics
-		buffer : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-		eng    : E;
-	end record;
+    task type Receive_Data_Task is
+       entry Start (Ow : NIC_Access);
+    end Receive_Data_Task;
 
-	procedure init(self : in out NIC);
+    type NIC (Max_Observers : Positive; Buffer_Size : Positive) is
+      limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
+        addr    : Address;
+        buffer  : aliased FrameBuffer_Pool (1 .. Buffer_Size);
+        eng     : E;
+        Rx_Task : Receive_Data_Task;
+    end record;
 
-	function send(self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_array) return Integer;
-	function receive(self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer;
+    procedure init (self : in out NIC);
 
-	function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access;
-	function send (self : in out NIC; buf : FrameBuffer_Access) return Integer;
-	procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
-	function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
+    function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer;
+    function receive (self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer;
 
-	task Receive_data;
+    function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access;
+    function send (self : in out NIC; buf : FrameBuffer_Access) return Integer;
+    procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
+    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
+
+    function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access;
 end relib.nic;

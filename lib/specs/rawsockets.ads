@@ -8,7 +8,7 @@ package RawSockets is
 	-- all this garbage is just importing these primitives from C.
 	AF_PACKET : constant := 17;
 	SOCK_RAW  : constant := 3;
-	ETH_P_ALL : constant := 16#0608#;
+	ETH_P_ALL : constant := 16#0300#;
 	ETH_LOCAL_EXP1   : constant := 16#B588#;   -- 0x88B5 em rede
 	type sockaddr_ll is record
 		sll_family   : unsigned_short; -- AF_PACKET
@@ -57,4 +57,43 @@ package RawSockets is
 
 	function getpid return int;
 	pragma Import (C, getpid, "getpid");
+
+	-- epoll things
+	EPOLLIN      : constant := 16#001#;
+	EPOLLOUT     : constant := 16#004#;
+	EPOLLERR     : constant := 16#008#;
+	EPOLLET      : constant := 16#80000000#;
+	EPOLL_CTL_ADD: constant := 1;
+	EPOLL_CTL_MOD: constant := 2;
+	EPOLL_CTL_DEL: constant := 3;
+
+	type epoll_event is record
+		events : Unsigned_32;
+		data   : System.Address;
+	end record;
+	pragma Convention (C, epoll_event);
+
+	function epoll_create1 (flags : int) return int;
+	pragma Import (C, epoll_create1, "epoll_create1");
+
+	function epoll_ctl (epfd : int; op : int; fd : int; event : access epoll_event) return int;
+	pragma Import (C, epoll_ctl, "epoll_ctl");
+
+	function epoll_wait (epfd : int; events : System.Address; maxevents : int; timeout : int) return int;
+	pragma Import (C, epoll_wait, "epoll_wait");
+
+	-- eventfd things
+	function eventfd (initval : unsigned; flags : int) return int;
+	pragma Import (C, eventfd, "eventfd");
+
+	EFD_CLOEXEC  : constant := 16#80000#;
+	EFD_NONBLOCK : constant := 16#800#;
+
+	O_NONBLOCK : constant := 16#800#;
+
+	function read (fd : int; buf : System.Address; count : size_t) return unsigned_short;
+	pragma Import (C, read, "read");
+
+	function write (fd : int; buf : System.Address; count : size_t) return unsigned_short;
+	pragma Import (C, write, "write");
 end RawSockets;
