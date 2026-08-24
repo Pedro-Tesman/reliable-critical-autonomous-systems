@@ -107,7 +107,7 @@ package body relib.nic is
             data (data'First + Storage_Offset (I)) := buf.Data (Storage_Offset (Header_Size + I));
         end loop;
 
-        return buf.Size;
+        return buf.Size - 14;
     end unmarshal;
 
     function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access is
