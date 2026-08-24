@@ -11,15 +11,13 @@ package body relib.engine is
 		-- open fd (file descriptor)
 		self.fd := socket(AF_PACKET, SOCK_RAW, ETH_P_ALL);
 		if self.fd < 0 then
-			self.fd := close (self.fd);
 			return;
 		end if;
 
 		-- get interface (hope so, eth0 (@TODO to parametrize this))
-		ifr.ifr_name(1..7) := Interfaces.C.To_C ("enp5s0");
+		ifr.ifr_name(1..3) := Interfaces.C.To_C ("lo");
 		ret := ioctl (self.fd, RawSockets.SIOCGIFINDEX, ifr'Address);
 		if ret < 0 then
-			self.fd := close (self.fd);
 			return;
 		end if;
 
@@ -29,21 +27,18 @@ package body relib.engine is
 
 		ret := bind (self.fd, self.addr'Address, self.addr'size/8);
 		if ret < 0 then
-			self.fd := close (self.fd);
 			return;
 		end if;
 
 		-- fcntl to generate sigio interruptions
 		-- socketFlags := fcntl(self.fd, F_GETFL, 0) or O_ASYNC;
-		if fcntl (self.fd, F_SETFL, O_ASYNC) < 0 then
-			self.fd := close (self.fd);
-			return;
-		end if;
+		--if fcntl (self.fd, F_SETFL, O_ASYNC) < 0 then
+		--	return;
+		--end if;
 
-		if fcntl (self.fd, F_SETOWN, getpid) < 0 then
-			self.fd := close (self.fd);
-			return;
-		end if;
+		--if fcntl (self.fd, F_SETOWN, getpid) < 0 then
+		--	return;
+		--end if;
 	end;
 
 	function send(self:in out E; to:in MAC; prot : in ethernet.protocol; data :in Storage_Array) return Integer is
@@ -87,7 +82,8 @@ package body relib.engine is
 			from (i) := data (i + 6);
 		end loop;
 
-		prot := 0; -- By the 99th time, @TODO
+		prot := ethernet.Protocol(Natural(data (12)) * 256 + Natural(data (13))); -- this sucks
+
 		return Integer (s);
 	end;
 end relib.engine;

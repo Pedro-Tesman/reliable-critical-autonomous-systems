@@ -21,6 +21,7 @@ package relib.protocol is
 	end record;
 
 	No_Address : constant Address := (Paddr => (others => 0), Port_Num => 0);
+	Broadcast : constant Address := (Paddr => (others => 16#FF#), Port_Num => 0);
 
 	function Is_Null (A : Address) return Boolean is (A = No_Address);
 

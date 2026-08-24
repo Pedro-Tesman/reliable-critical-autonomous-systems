@@ -44,7 +44,7 @@ package body obslib.observed is
 	begin
 		for I in Self.Observers'Range loop
 			if Self.Observers (I).Used
-           and then Self.Observers (I).Cond = Condition
+           and then TRUE -- Fuck this for a while -- Self.Observers (I).Cond = Condition
 			then
             Self.Observers (I).Obs.Update (Condition, Data);
 				Notified := True;

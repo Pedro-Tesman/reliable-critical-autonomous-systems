@@ -68,7 +68,7 @@ package body relib.nic is
 			Dst (I) := buf.Data (I);
 		end loop;
 
-		Prot := ProtocolNumber(buf.Data (12) * 253 + buf.Data (13) / 253); -- this sucks
+		Prot := ProtocolNumber(Natural(buf.Data (12)) * 256 + Natural(buf.Data (13))); -- this sucks
 
 		for I in Payload'Range loop
 			Payload (I) := buf.Data (Storage_Offset (Header_Size) + I);

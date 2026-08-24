@@ -42,4 +42,5 @@ package relib.nic is
 	procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
 	function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
 
+	task Receive_data;
 end relib.nic;
