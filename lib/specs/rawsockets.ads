@@ -69,9 +69,16 @@ package RawSockets is
 
 	type epoll_event is record
 		events : Unsigned_32;
-		data   : System.Address;
+		fd     : int;
+		pad    : int := 0;
 	end record;
 	pragma Convention (C, epoll_event);
+
+	for epoll_event use record
+		events at 0 range 0 .. 31;
+		fd     at 4 range 0 .. 31;
+		pad    at 8 range 0 .. 31;
+	end record;
 
 	function epoll_create1 (flags : int) return int;
 	pragma Import (C, epoll_create1, "epoll_create1");
