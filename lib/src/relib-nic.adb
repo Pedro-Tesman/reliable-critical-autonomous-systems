@@ -88,8 +88,8 @@ package body relib.nic is
         return Result;
     end send;
 
---    procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
-    procedure free (buf : in out FrameBuffer_Access) is 
+    procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
+        pragma Unreferenced (self);
     begin
         if buf /= null then
             buf.In_Use := False;
@@ -98,8 +98,8 @@ package body relib.nic is
         buf := null;
     end free;
 
---    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
-    function unmarshal (buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
+    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
+        pragma Unreferenced (self);
     begin
         if buf = null or else not buf.In_Use then
             return -1;
@@ -163,10 +163,9 @@ package body relib.nic is
 
                     buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));
                     if buf /= null then
-                        --  Registra recepção assimíncrona antes de notificar observers.
-                        --  Equivalente a On_Rx() do C++ na tarefa de recepção.
+                        --  registers asynchronous reception before notifying observers.
+                        --  equivalent to C++'s On_Rx() in the reception task
                         Owner.Stats.On_Rx (len);
-                        -- fds := Owner.Notify (prot, buf); -- nada é feito com esse fds
                         if Owner.Notify (prot, buf) then
                             null;
                         end if;
@@ -176,11 +175,6 @@ package body relib.nic is
         end loop;
     end Receive_Data_Task;
 
-    ---------------------------------------------------------------------------
-    --  Statistics
-    --  Delega ao protected object interno Stats e retorna um snapshot.
-    --  Equivalente a `const Statistics & NIC::statistics()` da API do PDF.
-    ---------------------------------------------------------------------------
     function Statistics (self : in out NIC) return ethernet.Statistics_Snapshot is
     begin
         return self.Stats.Get_Snapshot;

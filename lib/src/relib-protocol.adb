@@ -10,29 +10,6 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
       (Object => NIC_Device,
        Name   => NIC_Device_Access);
 
-    -- aux functions for dealing with the byte order
-    -- comentado pois nao é usado em nenhum lugar
---    procedure Put_Port_Frame (F : in out relib.ethernet.Frame; At_Offset : Storage_Offset; P : Port) is
---        V : constant Natural := Natural (P);
---    begin
---        F (At_Offset)     := Storage_Element (V / 256);
---        F (At_Offset + 1) := Storage_Element (V mod 256);
---    end Put_Port_Frame;
-
-    -- comentado pois não é usado em nenhum lugar
---    function Get_Port_Frame (F : relib.ethernet.Frame; At_Offset : Storage_Offset) return Port is
---    begin
---        return Port (Natural (F (At_Offset)) * 256 + Natural (F (At_Offset + 1)));
---    end Get_Port_Frame;
-
-    -- comentado pois não é usado em nenhum lugar
---    function Get_Port_Raw (Buf : Storage_Array; At_Offset : Storage_Offset) return Port is
---    begin
---        return Port (Natural (Buf (At_Offset)) * 256 + Natural (Buf (At_Offset + 1)));
---    end Get_Port_Raw;
-
-    ------------------------------------------------------------------
-
     procedure Init (Self : in out Protocol) is
     begin
         -- 1. Aloca a propria NIC com seus discriminantes
@@ -94,9 +71,9 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
             return -1;
         end if;
 
-        N := relib.nic.unmarshal (Local_Buf, Src, Dst, Raw);
+        N := Self.Nic.unmarshal (Local_Buf, Src, Dst, Raw);
         if N < Header_Size then
-            relib.nic.free (Local_Buf);
+            Self.Nic.free (Local_Buf);
             From := No_Address;
             return -1;
         end if;
@@ -105,7 +82,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
 
         Payload_Len := N - Header_Size;
         if Payload'Length < Storage_Offset (Payload_Len) then
-            relib.nic.free (Local_Buf);
+            Self.Nic.free (Local_Buf);
             return -1;
         end if;
 
@@ -113,7 +90,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
             Payload (Payload'First + Storage_Offset (I)) := Raw (Storage_Offset (Header_Size + I));
         end loop;
 
-        relib.nic.free (Local_Buf);
+        Self.Nic.free (Local_Buf);
         return Payload_Len;
     end Receive;
 
@@ -143,7 +120,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
 
         if not Shared_Observed.Notify (Dst_Port, Data) then
             if Self.Nic /= null then
-                relib.nic.free (Local_Buf);
+                Self.Nic.free (Local_Buf);
             end if;
         end if;
     end Update;

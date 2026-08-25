@@ -46,10 +46,10 @@ package relib.nic is
 
     function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access;
     function send (self : in out NIC; buf : FrameBuffer_Access) return Integer;
-    --procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
-    procedure free (buf : in out FrameBuffer_Access);
-    --function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
-    function unmarshal (buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
+    -- the two below doesn't use 'self' inside the body
+    -- but we are required to put it in the spec
+    procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
+    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
 
     function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access;
 
