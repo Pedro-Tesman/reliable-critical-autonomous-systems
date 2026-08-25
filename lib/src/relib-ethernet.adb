@@ -1,15 +1,4 @@
 package body relib.ethernet is
-
-    ---------------------------------------------------------------------------
-    --  Statistics — protected body
-    --
-    --  O protected body em Ada garante exclusão mútua implícita em todos os
-    --  subprogramas da seção pública: ao entrar em On_Tx, On_Rx ou
-    --  Get_Snapshot, a runtime trava o objeto; ao sair, destrava.
-    --  Isso é equivalente ao fetch_add(memory_order_relaxed) do C++, mas com
-    --  semântica de consistência sequencial completa (padrão Ada).
-    ---------------------------------------------------------------------------
-
     protected body Statistics is
 
         procedure On_Tx (Bytes : in Natural) is

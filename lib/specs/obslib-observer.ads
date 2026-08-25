@@ -1,16 +1,8 @@
--- with concurrency; use concurrency; -- nao é usado
+-- with concurrency; use concurrency; -- nao ï¿½ usado
 
 generic
 package obslib.observer is
 
-   --------------------------------------------------------------------
-   --  Conditional_Data_Observer
-   --------------------------------------------------------------------
-   --  Synchronous observer. Update is invoked directly, in the caller's
-   --  own context, by whoever calls the matching Observed's Notify --
-   --  typically a POSIX signal handler or a kernel-notification path.
-   --  Implementations must not block and must not allocate memory.
-   --------------------------------------------------------------------
     type Conditional_Data_Observer is limited interface;
 
     procedure Update
@@ -20,22 +12,6 @@ package obslib.observer is
 
     type Conditional_Data_Observer_Access is access all Conditional_Data_Observer'Class;
 
-    --------------------------------------------------------------------
-    --  Concurrent_Observer
-    --------------------------------------------------------------------
-    --  Decouples the Observed from a consumer task through a bounded
-    --  queue guarded by a counting semaphore: Update enqueues data and
-    --  signals (safe to call from an asynchronous/interrupt context);
-    --  Updated blocks the calling task until data is available and then
-    --  dequeues it (this is the primitive that gives Communicator.receive
-    --  its "assi­ncrona, sem rendezvous" semantics from the caller's own
-    --  thread's point of view).
-    --
-    --  Capacity bounds the number of pending, not-yet-consumed
-    --  notifications. If a producer outruns the consumer, Update drops
-    --  the oldest pending item to make room, rather than blocking the
-    --  (typically asynchronous) producer.
-    --------------------------------------------------------------------
     type Concurrent_Observer (Capacity : Positive) is
         limited new Conditional_Data_Observer with private;
 
