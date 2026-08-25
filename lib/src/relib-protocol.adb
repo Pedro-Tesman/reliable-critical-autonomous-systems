@@ -12,13 +12,13 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
 
     procedure Init (Self : in out Protocol) is
     begin
-        -- 1. Aloca a propria NIC com seus discriminantes
+        -- 1. Allocates its own NIC with its discriminants
         Self.Nic := new relib.nic.NIC (Max_Observers => 8, Buffer_Size => 16);
 
-        -- 2. Inicializa o hardware/socket cru da NIC
+        -- 2. Initializes the raw hardware/socket of the NIC
         Self.Nic.Init;
 
-        -- 3. Registra o proprio protocolo como Observer da NIC
+        -- 3. Registers the protocol itself as an Observer of the NIC
         Self.Nic.Attach (Self'Unchecked_Access, PROTO);
     end Init;
 
