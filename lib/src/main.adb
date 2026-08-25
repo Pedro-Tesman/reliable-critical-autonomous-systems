@@ -1,69 +1,102 @@
-with Ada.Text_IO;              use Ada.Text_IO;
-with relib.nic;
-with System.Storage_Elements;  use System.Storage_Elements;
+with Ada.Text_IO;             use Ada.Text_IO;
+with Ada.Real_Time;           use Ada.Real_Time;
+with Interfaces;              use Interfaces;
+with relib.ethernet;
+with System.Storage_Elements; use System.Storage_Elements;
 
-with relib.communicator;       use relib.communicator;
-with relib.message;            use relib.message;
+with relib.communicator; use relib.communicator;
+with relib.message;      use relib.message;
 with relib.protocol;
 
 procedure Main is
 
-	-- Ponto de comunicacao do agente (tudo roda por baixo dele)
-	Comm        : relib.communicator.Communicator;
-	My_Port     : constant relib.protocol.Address := (paddr => (others => 0), port_num => 0);
-	Sender_Port : relib.protocol.Address;
+   -- Ponto de comunicacao do agente (tudo roda por baixo dele)
+   Comm        : relib.communicator.Communicator;
+   My_Port     : constant relib.protocol.Address :=
+     (paddr => (others => 0), port_num => 0);
+   Sender_Port : relib.protocol.Address;
 
-	-- Mensagens da Etapa 1
-	Tx_Msg      : relib.message.Message;
-	Rx_Msg      : relib.message.Message;
+   -- Mensagens da Etapa 1
+   Tx_Msg : relib.message.Message;
+   Rx_Msg : relib.message.Message;
 
-	Prot        : relib.protocol.Protocol;
+   Test_String : constant String := "Ping Loopback - Etapa 1";
+   Ok          : Boolean;
 
-	Test_String : constant String := "Ping Loopback - Etapa 1";
-	Ok          : Boolean;
+   -- Medicao de latencia
+   T_Start : Time;
+   T_End   : Time;
+   RTT_Us  : Integer;
+
+   -- Snapshot de Statistics
+   Stats : relib.ethernet.Statistics_Snapshot;
+
+   -- Log de latencias brutas (desacoplado — o programa opera normalmente)
+   Log_File : File_Type;
 
 begin
-	Put_Line ("--- Iniciando Teste via Communicator ---");
+   Put_Line ("--- Iniciando Teste via Communicator ---");
 
-	-- 1. Inicializa apenas o endpoint de comunicacao
-	Comm.Init (Addr => My_Port);
+   -- 1. Inicializa o endpoint de comunicacao
+   Comm.Init (Addr => My_Port);
 
-	-- 2. Monta o payload da mensagem
-	for I in Test_String'Range loop
-		Tx_Msg.Data (Storage_Offset (I - Test_String'First)) :=
-		  Storage_Element (Character'Pos (Test_String (I)));
-	end loop;
+   -- 2. Monta o payload da mensagem
+   for I in Test_String'Range loop
+      Tx_Msg.Data (Storage_Offset (I - Test_String'First)) :=
+        Storage_Element (Character'Pos (Test_String (I)));
+   end loop;
 
-	-- 3. Envia atraves do Communicator (Broadcast no meio fisico)
-	Put_Line ("[>] Enviando mensagem...");
-	Ok := Comm.Send (Tx_Msg);
+   -- 3. Prepara o arquivo de log (abre ou cria)
+   begin
+      Open (Log_File, Append_File, "logs/latencia.log");
+   exception
+      when Name_Error =>
+         Create (Log_File, Out_File, "logs/latencia.log");
+   end;
 
-	if not Ok then
-		Put_Line ("[-] Erro ao enviar.");
-		return;
-	end if;
+   -- 4. Executa 10 pings em loop
+   Put_Line ("[>] Iniciando loopback de 10 mensagens...");
 
-	-- 4. Aguarda a recepcao bloqueante (Observer::Updated)
-	Put_Line ("[+] Aguardando retorno no loopback...");
-	Ok := Comm.Receive (Rx_Msg, Sender_Port);
+   for Iteration in 1 .. 10 loop
+      T_Start := Clock;
+      Ok := Comm.Send (Tx_Msg);
 
-	if Ok then
-		declare
-			Received_Text : String (1 .. Natural (Rx_Msg.data'Length));
-		begin
-			for I in 1 .. Natural (Rx_Msg.data'Length) loop
-				Received_Text (I) :=
-				  Character'Val (Rx_Msg.Data (Storage_Offset (I - 1)));
-			end loop;
+      if not Ok then
+         Put_Line
+           ("[-] Erro ao enviar na iteracao" & Integer'Image (Iteration));
+         exit;
+      end if;
 
-			Put_Line ("[V] Mensagem recebida com sucesso: """ & Received_Text & """");
-		end;
-	else
-		Put_Line ("[-] Falha ao receber mensagem.");
-	end if;
+      Ok := Comm.Receive (Rx_Msg, Sender_Port);
+      T_End := Clock;
 
-	-- 5. Encerra o endpoint
-	Comm.Close;
-	Put_Line ("--- Teste Concluido ---");
+      if Ok then
+         RTT_Us := Integer (To_Duration (T_End - T_Start) * 1_000_000.0);
+         Put_Line (Log_File, Integer'Image (RTT_Us));
+      else
+         Put_Line
+           ("[-] Falha ao receber mensagem na iteracao"
+            & Integer'Image (Iteration));
+         exit;
+      end if;
+   end loop;
+
+   Close (Log_File);
+   Put_Line ("[V] 10 mensagens enviadas e recebidas com sucesso!");
+
+   -- 5. Coleta estatisticas e exibe resumo no terminal
+   Stats := Comm.Statistics;
+
+   New_Line;
+   Put_Line ("=== NIC Statistics ===");
+   Put_Line ("  Tx Packets : " & Unsigned_64'Image (Stats.Tx_Packets));
+   Put_Line ("  Tx Bytes   : " & Unsigned_64'Image (Stats.Tx_Bytes));
+   Put_Line ("  Rx Packets : " & Unsigned_64'Image (Stats.Rx_Packets));
+   Put_Line ("  Rx Bytes   : " & Unsigned_64'Image (Stats.Rx_Bytes));
+   Put_Line ("======================");
+
+   -- 6. Encerra o endpoint
+   Comm.Close;
+   Put_Line ("--- Teste Concluido ---");
 
 end Main;

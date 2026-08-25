@@ -61,6 +61,7 @@ package body relib.nic is
         Dst     : Address;
         Prot    : ProtocolNumber;
         Payload : Storage_Array (0 .. Storage_Offset (buf.Size) - 1);
+        Result  : Integer;
     begin
         if buf = null or else not buf.In_Use then
             return -1;
@@ -76,7 +77,15 @@ package body relib.nic is
             Payload (I) := buf.Data (Storage_Offset (Header_Size) + I);
         end loop;
 
-        return self.eng.send (Dst, Prot, Payload);
+        Result := self.eng.send (Dst, Prot, Payload);
+
+        --  Registra a transmissão apenas se o envio foi bem-sucedido.
+        --  Equivalente a On_Tx() do C++ chamado após cada send().
+        if Result > 0 then
+            self.Stats.On_Tx (buf.Size);
+        end if;
+
+        return Result;
     end send;
 
     procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
@@ -153,11 +162,24 @@ package body relib.nic is
 
                     buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));
                     if buf /= null then
+                        --  Registra recepção assimíncrona antes de notificar observers.
+                        --  Equivalente a On_Rx() do C++ na tarefa de recepção.
+                        Owner.Stats.On_Rx (len);
                         fds := Owner.Notify (prot, buf);
                     end if;
                 end;
             end loop;
         end loop;
     end Receive_Data_Task;
+
+    ---------------------------------------------------------------------------
+    --  Statistics
+    --  Delega ao protected object interno Stats e retorna um snapshot.
+    --  Equivalente a `const Statistics & NIC::statistics()` da API do PDF.
+    ---------------------------------------------------------------------------
+    function Statistics (self : in out NIC) return ethernet.Statistics_Snapshot is
+    begin
+        return self.Stats.Get_Snapshot;
+    end Statistics;
 
 end relib.nic;

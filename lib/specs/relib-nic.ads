@@ -36,6 +36,7 @@ package relib.nic is
         buffer  : aliased FrameBuffer_Pool (1 .. Buffer_Size);
         eng     : E;
         Rx_Task : Receive_Data_Task;
+        Stats   : ethernet.Statistics;
     end record;
 
     procedure init (self : in out NIC);
@@ -49,4 +50,7 @@ package relib.nic is
     function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
 
     function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access;
+
+    function Statistics (self : in out NIC) return ethernet.Statistics_Snapshot;
+
 end relib.nic;
