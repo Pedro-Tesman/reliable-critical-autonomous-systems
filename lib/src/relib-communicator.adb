@@ -53,4 +53,16 @@ package body relib.communicator is
 		return Size > 0;
 	end Receive;
 
+	---------------------------------------------------------------------------
+	--  Statistics
+	--  Delega pela cadeia Communicator -> Protocol -> NIC -> Stats.Get_Snapshot.
+	---------------------------------------------------------------------------
+	function Statistics (Self : in out Communicator) return relib.ethernet.Statistics_Snapshot is
+	begin
+		if Self.Channel = null then
+			return (others => 0);
+		end if;
+		return Self.Channel.Statistics;
+	end Statistics;
+
 end relib.communicator;

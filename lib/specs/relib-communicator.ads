@@ -1,6 +1,7 @@
 with relib.protocol; use relib.protocol;
 with relib.nic;      use relib.nic;
 with relib.message;  use relib.message;
+with relib.ethernet;
 
 package relib.communicator is
 
@@ -22,6 +23,11 @@ package relib.communicator is
 	  (Self : in out Communicator;
 	 Msg  : out relib.message.Message;
 	 From : out relib.protocol.Address) return Boolean;
+
+	--  Retorna snapshot das estatísticas de rede acumuladas pela NIC.
+	--  Exigido pelo PDF (Etapa 1): latência média deve ser computada
+	--  automaticamente ao final da sequência executada pelo make.
+	function Statistics (Self : in out Communicator) return relib.ethernet.Statistics_Snapshot;
 
 private
 
