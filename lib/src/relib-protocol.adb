@@ -148,10 +148,6 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
         end if;
     end Update;
 
-    ---------------------------------------------------------------------------
-    --  Statistics
-    --  Delega à NIC subjacente; retorna um snapshot atômico e consistente.
-    ---------------------------------------------------------------------------
     function Statistics (Self : in out Protocol) return relib.ethernet.Statistics_Snapshot is
     begin
         if Self.Nic = null then

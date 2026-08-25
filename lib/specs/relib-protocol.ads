@@ -57,8 +57,7 @@ package relib.protocol is
     procedure Attach (Obs : Observer_Access; Addr : Address);
     procedure Detach (Obs : Observer_Access; Addr : Address);
 
-    --  Retorna snapshot das estatísticas de rede coletadas pela NIC.
-    --  Equivalente ao `const Statistics & statistics()` da API do PDF.
+    --  Retorna snapshot das estatísticas de rede coletadas pela NIC
     function Statistics (Self : in out Protocol) return relib.ethernet.Statistics_Snapshot;
 
 private
