@@ -12,7 +12,16 @@ project Main is
   --          "-gnatw.a", -- equivalente ao -Wextra
     --        "-gnatwe",  -- equivalente ao -Werror
       --      "-gnatyt",  -- exige formatação padrão GNAT
-            "-gnaty4"   -- tab de 4 espaços
+            "-gnaty4",   -- tab de 4 espaços
+	    "-static"
         );
     end Compiler;
+
+    package Binder is
+        for Switches ("Ada") use ("-static");
+    end Binder;
+
+    package Linker is
+        for Switches ("Ada") use ("-static");
+    end Linker;
 end Main;

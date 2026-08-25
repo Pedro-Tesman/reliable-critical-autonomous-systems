@@ -57,7 +57,7 @@ begin
    -- 4. Executa 10 pings em loop
    Put_Line ("[>] Iniciando loopback de 10 mensagens...");
 
-   for Iteration in 1 .. 10 loop
+   for Iteration in 1 .. 5 loop
       T_Start := Clock;
       Ok := Comm.Send (Tx_Msg);
 

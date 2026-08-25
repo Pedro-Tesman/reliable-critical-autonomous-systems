@@ -122,7 +122,7 @@ package body relib.engine is
 			return False;
 		end if;
 
-		fd := events (1).fd; -- Leitura direta e segura (sem exceptions)
+		fd := events (1).fd;
 
 		if fd = self.event_fd then
 			if read (self.event_fd, val'Address, 8) = 8 then
