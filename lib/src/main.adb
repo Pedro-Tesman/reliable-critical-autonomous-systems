@@ -22,37 +22,36 @@ procedure Main is
     Test_String : constant String := "Ping Loopback - Etapa 1";
     Ok          : Boolean;
 
-    -- Medicao de latencia
+    -- Latency measurement
     T_Start : Time;
     T_End   : Time;
     RTT_Us  : Integer;
 
-    -- Snapshot de Statistics
+    -- Stats snapshot
     Stats : relib.ethernet.Statistics_Snapshot;
 
-    -- Log de latencias brutas (desacoplado — o programa opera normalmente)
     Log_File : File_Type;
 
 begin
     Put_Line ("--- Iniciando Teste via Communicator ---");
 
-    -- 1. Inicializa o endpoint de comunicacao
+    -- 1. Initializes the communication endpoint
     Comm.Init (Addr => My_Port);
 
-    -- 2. Monta o payload da mensagem
+    -- 2. Mounts the message payload
     for I in Test_String'Range loop
         Tx_Msg.Data (Storage_Offset (I - Test_String'First)) := Storage_Element (Character'Pos (Test_String (I)));
     end loop;
 
-    -- 3. Prepara o arquivo de log (abre ou cria)
+    -- 3. Prepares the log file (opens or creates)
     begin
         Open (Log_File, Append_File, "logs/latencia.log");
     exception
         when Name_Error => Create (Log_File, Out_File, "logs/latencia.log");
     end;
 
-    -- 4. Executa 10 pings em loop
-    Put_Line ("[>] Iniciando loopback de 10 mensagens...");
+    -- 4. Sends N pings in a loop
+    Put_Line ("[>] Iniciando loopback de 5 mensagens...");
 
     for Iteration in 1 .. 5 loop
         T_Start := Clock;
@@ -78,7 +77,7 @@ begin
     Close (Log_File);
     Put_Line ("[V] 10 mensagens enviadas e recebidas com sucesso!");
 
-    -- 5. Coleta estatisticas e exibe resumo no terminal
+    -- 5. Collect statistics and display summary
     Stats := Comm.Statistics;
 
     New_Line;
@@ -89,7 +88,7 @@ begin
     Put_Line ("  Rx Bytes   : " & Unsigned_64'Image (Stats.Rx_Bytes));
     Put_Line ("======================");
 
-    -- 6. Encerra o endpoint
+    -- 6. Closes the endpoint
     Comm.Close;
     Put_Line ("--- Teste Concluido ---");
 

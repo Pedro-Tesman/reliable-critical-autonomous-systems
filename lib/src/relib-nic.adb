@@ -14,7 +14,7 @@ package body relib.nic is
             self.buffer (I).In_Use := False;
         end loop;
 
-        -- Passa o ponteiro da instancia para a task
+        -- Passing the pointer of the instance to the task
         self.Rx_Task.Start (self'Unchecked_Access);
     end init;
 
@@ -79,8 +79,7 @@ package body relib.nic is
 
         Result := self.eng.send (Dst, Prot, Payload);
 
-        --  Registra a transmissão apenas se o envio foi bem-sucedido.
-        --  Equivalente a On_Tx() do C++ chamado após cada send().
+        --  Records the transmission only if the send was successful
         if Result > 0 then
             self.Stats.On_Tx (buf.Size);
         end if;

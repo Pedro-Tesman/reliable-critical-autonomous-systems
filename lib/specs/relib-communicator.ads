@@ -23,9 +23,8 @@ package relib.communicator is
 	 Msg  : out relib.message.Message;
 	 From : out relib.protocol.Address) return Boolean;
 
-	--  Retorna snapshot das estatísticas de rede acumuladas pela NIC.
-	--  Exigido pelo PDF (Etapa 1): latência média deve ser computada
-	--  automaticamente ao final da sequência executada pelo make.
+   --  returns net stats snapshots collected by the NIC
+   --  average latency must be computed automatically at the end of the sequence
 	function Statistics (Self : in out Communicator) return relib.ethernet.Statistics_Snapshot;
 
 private

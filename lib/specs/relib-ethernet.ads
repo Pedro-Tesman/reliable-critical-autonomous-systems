@@ -25,13 +25,13 @@ package relib.ethernet is
     end record;
 
     protected type Statistics is
-        --  Registra um evento de transmissão com 'Bytes' bytes enviados.
+        --  Records a transmission event with 'Bytes' bytes sent.
         procedure On_Tx (Bytes : in Natural);
 
-        --  Registra um evento de recepção com 'Bytes' bytes recebidos.
+        --  Records a reception event with 'Bytes' bytes received.
         procedure On_Rx (Bytes : in Natural);
 
-        --  Retorna uma cópia atômica e consistente de todos os contadores.
+        --  Returns an atomic and consistent copy of all the counters.
         function Get_Snapshot return Statistics_Snapshot;
     private
         Tx_Packets : Unsigned_64 := 0;
