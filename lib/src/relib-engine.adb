@@ -1,6 +1,3 @@
-with System.Storage_Elements; use System.Storage_Elements;
-with RawSockets; use RawSockets;
-with Interfaces.C; use Interfaces.C;
 with Interfaces; use Interfaces;
 
 package body relib.engine is
@@ -138,10 +135,11 @@ package body relib.engine is
 
     procedure stop (self : in out E) is
         val : aliased Unsigned_64 := 1;
-        ret : unsigned_short;
     begin
         if self.event_fd /= -1 then
-            ret := write (self.event_fd, val'Address, 8);
+            if write (self.event_fd, val'Address, 8) = 8 then
+                null;
+            end if;
         end if;
     end stop;
 
