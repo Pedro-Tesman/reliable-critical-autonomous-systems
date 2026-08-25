@@ -1,5 +1,5 @@
 with relib.protocol; use relib.protocol;
-with relib.nic;      use relib.nic;
+--with relib.nic;      use relib.nic;
 with relib.message;  use relib.message;
 with relib.ethernet;
 

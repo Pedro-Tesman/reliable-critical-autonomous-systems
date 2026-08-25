@@ -1,4 +1,4 @@
-with relib.ethernet;
+--with relib.ethernet;
 with Ada.Unchecked_Deallocation;
 
 package body relib.protocol is
@@ -11,22 +11,25 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
        Name   => NIC_Device_Access);
 
     -- aux functions for dealing with the byte order
-    procedure Put_Port_Frame (F : in out relib.ethernet.Frame; At_Offset : Storage_Offset; P : Port) is
-        V : constant Natural := Natural (P);
-    begin
-        F (At_Offset)     := Storage_Element (V / 256);
-        F (At_Offset + 1) := Storage_Element (V mod 256);
-    end Put_Port_Frame;
+    -- comentado pois nao é usado em nenhum lugar
+--    procedure Put_Port_Frame (F : in out relib.ethernet.Frame; At_Offset : Storage_Offset; P : Port) is
+--        V : constant Natural := Natural (P);
+--    begin
+--        F (At_Offset)     := Storage_Element (V / 256);
+--        F (At_Offset + 1) := Storage_Element (V mod 256);
+--    end Put_Port_Frame;
 
-    function Get_Port_Frame (F : relib.ethernet.Frame; At_Offset : Storage_Offset) return Port is
-    begin
-        return Port (Natural (F (At_Offset)) * 256 + Natural (F (At_Offset + 1)));
-    end Get_Port_Frame;
+    -- comentado pois não é usado em nenhum lugar
+--    function Get_Port_Frame (F : relib.ethernet.Frame; At_Offset : Storage_Offset) return Port is
+--    begin
+--        return Port (Natural (F (At_Offset)) * 256 + Natural (F (At_Offset + 1)));
+--    end Get_Port_Frame;
 
-    function Get_Port_Raw (Buf : Storage_Array; At_Offset : Storage_Offset) return Port is
-    begin
-        return Port (Natural (Buf (At_Offset)) * 256 + Natural (Buf (At_Offset + 1)));
-    end Get_Port_Raw;
+    -- comentado pois não é usado em nenhum lugar
+--    function Get_Port_Raw (Buf : Storage_Array; At_Offset : Storage_Offset) return Port is
+--    begin
+--        return Port (Natural (Buf (At_Offset)) * 256 + Natural (Buf (At_Offset + 1)));
+--    end Get_Port_Raw;
 
     ------------------------------------------------------------------
 
@@ -98,7 +101,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
             return -1;
         end if;
 
-        From := (Paddr => Src, Port_Num => 0);-- Get_Port_Raw (Raw, 0));
+        From := (Paddr => Src, Port_Num => 0); -- Get_Port_Raw (Raw, 0));
 
         Payload_Len := N - Header_Size;
         if Payload'Length < Storage_Offset (Payload_Len) then

@@ -8,9 +8,9 @@ package obslib.observed is
 
 	type Conditionally_Data_Observed (Max_Observers : Positive) is tagged limited private;
 
-	procedure Attach(Self : in out Conditionally_Data_Observed;Obs : Conditional_Data_Observer_Access; Condition : in C);
+	procedure Attach (Self : in out Conditionally_Data_Observed; Obs : Conditional_Data_Observer_Access; Condition : in C);
 
-	procedure Detach
+    procedure Detach
      (Self      : in out Conditionally_Data_Observed;
       Obs       : Conditional_Data_Observer_Access;
       Condition : in C);
@@ -22,9 +22,9 @@ package obslib.observed is
 
 	type Concurrent_Observed (Max_Observers : Positive) is tagged private;
 
-	procedure Attach (Self : in out Concurrent_Observed;Obs : Concurrent_Observer_Access; Condition : in C);
+	procedure Attach (Self : in out Concurrent_Observed; Obs : Concurrent_Observer_Access; Condition : in C);
 
-	procedure Detach(Self : in out Concurrent_Observed; Obs : Concurrent_Observer_Access; Condition : in C);
+	procedure Detach (Self : in out Concurrent_Observed; Obs : Concurrent_Observer_Access; Condition : in C);
 
 	function Notify (Self : in out Concurrent_Observed; Condition : in C; Data : in D) return Boolean;
 
