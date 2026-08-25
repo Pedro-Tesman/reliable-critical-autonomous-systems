@@ -1,5 +1,4 @@
 with Interfaces.C; use Interfaces.C; -- Here we go again...
-with Interfaces.C.Strings; use Interfaces.C.Strings;
 with System;
 with Interfaces; use Interfaces;
 
@@ -22,7 +21,7 @@ package RawSockets is
 	pragma Convention (C, sockaddr_ll);
 
 	type ifreq is record
-		ifr_name : Interfaces.C.char_array (1..16);
+		ifr_name : Interfaces.C.char_array (1 .. 16);
 		ifr_ifindex : int;
 	end record;
 	pragma Convention (C, ifreq);
@@ -63,9 +62,9 @@ package RawSockets is
 	EPOLLOUT     : constant := 16#004#;
 	EPOLLERR     : constant := 16#008#;
 	EPOLLET      : constant := 16#80000000#;
-	EPOLL_CTL_ADD: constant := 1;
-	EPOLL_CTL_MOD: constant := 2;
-	EPOLL_CTL_DEL: constant := 3;
+	EPOLL_CTL_ADD : constant := 1;
+	EPOLL_CTL_MOD : constant := 2;
+	EPOLL_CTL_DEL : constant := 3;
 
 	type epoll_event is record
 		events : Unsigned_32;

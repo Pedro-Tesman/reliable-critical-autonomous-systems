@@ -1,6 +1,6 @@
-with System.Storage_Elements; use System.Storage_Elements;
+--with System.Storage_Elements; use System.Storage_Elements;
 with Interfaces.C; use Interfaces.C; use type Interfaces.C.int;
-with relib.ethernet;
+--with relib.ethernet;
 
 package body relib.nic is
     Header_Size : constant := 14;
@@ -88,7 +88,8 @@ package body relib.nic is
         return Result;
     end send;
 
-    procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
+--    procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
+    procedure free (buf : in out FrameBuffer_Access) is 
     begin
         if buf /= null then
             buf.In_Use := False;
@@ -97,7 +98,8 @@ package body relib.nic is
         buf := null;
     end free;
 
-    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
+--    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
+    function unmarshal (buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
     begin
         if buf = null or else not buf.In_Use then
             return -1;
@@ -136,9 +138,8 @@ package body relib.nic is
     end alloc_rx;
 
     task body Receive_Data_Task is
-		Owner : NIC_Access := null;
-		MAX_FRAME : constant := 2048;
-		fds : Boolean;
+        Owner : NIC_Access := null;
+        MAX_FRAME : constant := 2048;
     begin
         accept Start (Ow : NIC_Access) do
             Owner := Ow;
@@ -165,7 +166,10 @@ package body relib.nic is
                         --  Registra recepção assimíncrona antes de notificar observers.
                         --  Equivalente a On_Rx() do C++ na tarefa de recepção.
                         Owner.Stats.On_Rx (len);
-                        fds := Owner.Notify (prot, buf);
+                        -- fds := Owner.Notify (prot, buf); -- nada é feito com esse fds
+                        if Owner.Notify (prot, buf) then
+                            null;
+                        end if;
                     end if;
                 end;
             end loop;

@@ -94,9 +94,9 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
             return -1;
         end if;
 
-        N := Self.Nic.unmarshal (Local_Buf, Src, Dst, Raw);
+        N := relib.nic.unmarshal (Local_Buf, Src, Dst, Raw);
         if N < Header_Size then
-            Self.Nic.free (Local_Buf);
+            relib.nic.free (Local_Buf);
             From := No_Address;
             return -1;
         end if;
@@ -105,7 +105,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
 
         Payload_Len := N - Header_Size;
         if Payload'Length < Storage_Offset (Payload_Len) then
-            Self.Nic.free (Local_Buf);
+            relib.nic.free (Local_Buf);
             return -1;
         end if;
 
@@ -113,7 +113,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
             Payload (Payload'First + Storage_Offset (I)) := Raw (Storage_Offset (Header_Size + I));
         end loop;
 
-        Self.Nic.free (Local_Buf);
+        relib.nic.free (Local_Buf);
         return Payload_Len;
     end Receive;
 
@@ -143,7 +143,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
 
         if not Shared_Observed.Notify (Dst_Port, Data) then
             if Self.Nic /= null then
-                Self.Nic.free (Local_Buf);
+                relib.nic.free (Local_Buf);
             end if;
         end if;
     end Update;
