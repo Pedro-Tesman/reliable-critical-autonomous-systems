@@ -1,4 +1,5 @@
 with Ada.Unchecked_Deallocation;
+with relib.ethernet; use relib.ethernet;
 
 package body relib.communicator is
 
