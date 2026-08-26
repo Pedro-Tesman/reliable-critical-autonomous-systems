@@ -101,7 +101,11 @@ package body relib.engine is
 			Frame (14 + (I - data'First)) := data (I);
 		end loop;
 
-		self.addr.sll_addr  := to'Address;
+        -- Copy destination MAC into the sockaddr_ll struct (do NOT store a
+        -- pointer to the local 'to' parameter — it lives on the stack and
+        -- may be gone by the time sendto dereferences it).
+        self.dest_mac := to;
+		self.addr.sll_addr  := self.dest_mac'Address;
 		self.addr.sll_halen := 6;
 
         s := sendto (sockfd    => self.fd,

@@ -8,9 +8,10 @@ package relib.engine is
 	subtype MAC is ethernet.Address;
 
 	type Engine is tagged limited record
-		e_mac	: MAC;
-		fd   : int;
-		addr : sockaddr_ll;
+		e_mac    : MAC;
+		dest_mac : MAC := (others => 0);  -- persistent dest for sll_addr
+		fd       : int;
+		addr     : sockaddr_ll;
 
       epoll_fd : int := -1;
       event_fd : int := -1;
