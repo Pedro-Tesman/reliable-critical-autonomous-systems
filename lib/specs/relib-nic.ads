@@ -1,3 +1,5 @@
+with System;
+with obslib;
 with obslib.observed;
 with obslib.observer;
 with relib.engine; use relib.engine;

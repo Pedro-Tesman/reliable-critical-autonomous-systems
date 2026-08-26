@@ -6,8 +6,12 @@ import statistics
 import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
+try:
+    import matplotlib.pyplot as plt
+    import matplotlib.gridspec as gridspec
+except ImportError:
+    plt = None
+    gridspec = None
 
 
 ####################################################################################################
@@ -16,7 +20,7 @@ import matplotlib.gridspec as gridspec
 def load_latencies(logs_dir: str) -> list[float]:
     """
     Varre todos os arquivos logs/vm_*.log e coleta valores de linhas
-    no formato '[DEBUG] <número>'.
+    no formato '[DEBUG] :: <número>' ou '[DEBUG] <número>'.
     """
     pattern = str(Path(logs_dir) / "vm_*.log")
     files = sorted(glob.glob(pattern))
@@ -32,15 +36,16 @@ def load_latencies(logs_dir: str) -> list[float]:
         with open(filepath) as f:
             for lineno, raw in enumerate(f, start=1):
                 line = raw.strip()
-                if not line.startswith("[DEBUG] ::"):
+                if not line.startswith("[DEBUG]"):
                     continue
                 total_lines += 1
-                parts = line.split("::", 1)   # ["[DEBUG] ", " <valor>"]
+                parts = line.split("::", 1) if "::" in line else line.split(None, 1)
                 if len(parts) < 2:
                     print(f"[AVISO] {filepath}:{lineno} — linha [DEBUG] sem valor: {raw!r}")
                     continue
                 try:
-                    latencies.append(float(parts[1].strip()))
+                    val = float(parts[1].strip())
+                    latencies.append(val)
                 except ValueError:
                     print(f"[AVISO] {filepath}:{lineno} — valor inválido: {parts[1]!r}")
 
@@ -79,10 +84,22 @@ def compute_stats(latencies: list[float]) -> dict:
     maximum = max(latencies)
     p25 = percentile(latencies, 25)
     p75 = percentile(latencies, 75)
+    p90 = percentile(latencies, 90)
+    p95 = percentile(latencies, 95)
+
+    # Trimmed mean (descarta os 10% extremos se n >= 10)
+    if n >= 10:
+        xs = sorted(latencies)
+        cut = max(1, int(n * 0.10))
+        trimmed_data = xs[cut:-cut]
+        trimmed_mean = statistics.mean(trimmed_data) if trimmed_data else mean
+    else:
+        trimmed_mean = mean
 
     return dict(
         n=n,
         mean=mean,
+        trimmed_mean=trimmed_mean,
         median=median,
         stdev=stdev,
         variance=variance,
@@ -90,6 +107,8 @@ def compute_stats(latencies: list[float]) -> dict:
         maximum=maximum,
         p25=p25,
         p75=p75,
+        p90=p90,
+        p95=p95,
     )
 
 
@@ -98,10 +117,16 @@ def print_stats(s: dict) -> None:
     print(sep)
     print("  Análise de Latência (Round-Trip Time)")
     print(sep)
-    print(f"  Amostras (n)       : {s['n']}")
-    print(f"  Média              : {s['mean']:.2f} µs")
-    print(f"  Mediana            : {s['median']:.2f} µs")
-    print(f"  Desvio Padrão (s)  : {s['stdev']:.2f} µs")
+    print(f"  Amostras (n)             : {s['n']}")
+    print(f"  Média Geral              : {s['mean']:.2f} µs")
+    print(f"  Média Trimmed (10%)      : {s['trimmed_mean']:.2f} µs")
+    print(f"  Mediana (p50)            : {s['median']:.2f} µs")
+    print(f"  Percentil 25 (p25)       : {s['p25']:.2f} µs")
+    print(f"  Percentil 75 (p75)       : {s['p75']:.2f} µs")
+    print(f"  Percentil 95 (p95)       : {s['p95']:.2f} µs")
+    print(f"  Mínimo                   : {s['minimum']:.2f} µs")
+    print(f"  Máximo                   : {s['maximum']:.2f} µs")
+    print(f"  Desvio Padrão (s)        : {s['stdev']:.2f} µs")
     print(sep)
 
 
@@ -110,6 +135,10 @@ def print_stats(s: dict) -> None:
 ####################################################################################################
 
 def save_boxplot(latencies: list[float], s: dict, out_path: str) -> None:
+    if plt is None:
+        print("[AVISO] matplotlib não instalado; geração do boxplot ignorada.")
+        return
+
     fig, ax = plt.subplots(figsize=(6, 7), constrained_layout=True)
     fig.suptitle("Latência RTT", fontsize=14, fontweight="bold")
 
@@ -127,9 +156,7 @@ def save_boxplot(latencies: list[float], s: dict, out_path: str) -> None:
     ax.grid(axis="y", linestyle="--", alpha=0.5)
 
     for label, val, color in [
-        #("p25",    s["p25"],    "#2a9d8f"),
         ("mediana", s["median"], "#e63946"),
-        #("p75",    s["p75"],    "#2a9d8f"),
         ("média",  s["mean"],   "#f4a261"),
     ]:
         ax.axhline(val, color=color, linestyle=":", linewidth=1, alpha=0.8)
@@ -143,6 +170,10 @@ def save_boxplot(latencies: list[float], s: dict, out_path: str) -> None:
 
 
 def save_histogram(latencies: list[float], s: dict, out_path: str) -> None:
+    if plt is None:
+        print("[AVISO] matplotlib não instalado; geração do histograma ignorada.")
+        return
+
     fig, ax = plt.subplots(figsize=(8, 5), constrained_layout=True)
     fig.suptitle("Latência RTT", fontsize=14, fontweight="bold")
 

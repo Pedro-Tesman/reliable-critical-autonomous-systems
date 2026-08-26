@@ -12,8 +12,9 @@ with relib.protocol;
 procedure Main is
 
     -- Multi-VM test parameters
-    Total_VMs        : constant := 5;
-    Packets_Per_Turn : constant := 2;
+    Total_VMs : constant := 5;
+    N_Warmup  : constant := 3;  -- Warm-up pings (not logged as [DEBUG])
+    N_Pings   : constant := 10; -- Benchmark pings (measured precisely)
 
     Comm        : relib.communicator.Communicator;
     My_Port     : constant relib.protocol.Address :=
@@ -32,7 +33,7 @@ procedure Main is
     Stats : relib.ethernet.Statistics_Snapshot;
     VM_ID : Integer := 1;
 
-    -- Static in-memory log buffer to avoid syscall overhead during test execution
+    -- Static in-memory log buffer (no I/O syscalls during test)
     Max_Log_Lines : constant := 256;
     Max_Line_Len  : constant := 160;
 
@@ -78,23 +79,6 @@ procedure Main is
                Byte_To_Hex (A (5));
     end MAC_To_String;
 
-    function Payload_To_String (Data : Storage_Array) return String is
-        Result : String (1 .. Natural (Data'Length));
-        Idx    : Positive := 1;
-        C      : Character;
-    begin
-        for I in Data'Range loop
-            if Natural (Data (I)) in 32 .. 126 then
-                C := Character'Val (Natural (Data (I)));
-            else
-                C := '.';
-            end if;
-            Result (Idx) := C;
-            Idx := Idx + 1;
-        end loop;
-        return Result;
-    end Payload_To_String;
-
 begin
     -- Reads VM ID from so2.vm_id= kernel arg passed via environment
     declare
@@ -116,75 +100,106 @@ begin
     Put_Line ("[INIT] Aguardando 3s para sincronizacao inicial da rede...");
     delay 3.0;
 
-    Append_Log ("=== Inicio das Rodadas Multi-VM ===");
+    Append_Log ("=== Inicio do Teste RTT em Anel com Warm-up (5 VMs) ===");
 
-    -- 2. Turn-based broadcast execution (all logs buffered in-memory)
+    -- 2. Ring Ping-Pong Execution:
     for Current_Turn in 1 .. Total_VMs loop
+        declare
+            Target_VM : constant Positive := (Current_Turn mod Total_VMs) + 1;
+        begin
+            if VM_ID = Current_Turn then
+                -- CLIENT ROLE FOR THIS ROUND
+                Append_Log
+                  ("[CLIENT] >> VM" & Integer'Image (VM_ID) &
+                   " testando RTT contra VM" & Integer'Image (Target_VM) &
+                   " (" & Integer'Image (N_Warmup) & " warmups +" &
+                   Integer'Image (N_Pings) & " pings)...");
 
-        if VM_ID = Current_Turn then
-            -- TRANSMIT TURN
-            Append_Log
-              ("[TX-TURN] >> VM" & Integer'Image (VM_ID) &
-               " transmitindo" & Integer'Image (Packets_Per_Turn) &
-               " pacotes (Turno" & Integer'Image (Current_Turn) & ")...");
-
-            for Pkt_Idx in 1 .. Packets_Per_Turn loop
-                declare
-                    Msg_Text : constant String :=
-                      "From VM" & Integer'Image (VM_ID) & " #" & Integer'Image (Pkt_Idx);
-                begin
+                -- PHASE A: Warm-up pings (prime network stack, tasks and caches)
+                for W in 1 .. N_Warmup loop
                     Tx_Msg.Data := (others => 0);
-                    for I in Msg_Text'Range loop
-                        Tx_Msg.Data (Storage_Offset (I - Msg_Text'First)) :=
-                          Storage_Element (Character'Pos (Msg_Text (I)));
-                    end loop;
+                    Tx_Msg.Data (0) := Storage_Element (Target_VM);
+                    Tx_Msg.Data (1) := Storage_Element (W);
 
                     Ok := Comm.Send (Tx_Msg);
+                    if Ok then
+                        Ok := Comm.Receive (Rx_Msg, Sender_Port);
+                    end if;
+                    delay 0.005;
+                end loop;
+
+                Append_Log
+                  ("[WARMUP] >> VM" & Integer'Image (VM_ID) &
+                   " concluiu warm-up contra VM" & Integer'Image (Target_VM));
+
+                -- PHASE B: Benchmark pings (measured precisely)
+                for Iter in 1 .. N_Pings loop
+                    Tx_Msg.Data := (others => 0);
+                    Tx_Msg.Data (0) := Storage_Element (Target_VM);
+                    Tx_Msg.Data (1) := Storage_Element (Iter + N_Warmup);
+
+                    -- MEASURE TRUE RTT: from just before send to just after reply received
+                    T_Start := Clock;
+                    Ok := Comm.Send (Tx_Msg);
+
+                    if not Ok then
+                        Append_Log ("[-] Erro ao enviar Ping #" & Integer'Image (Iter));
+                    else
+                        Ok := Comm.Receive (Rx_Msg, Sender_Port);
+                        T_End := Clock;
+
+                        if Ok then
+                            RTT_Us := Integer (To_Duration (T_End - T_Start) * 1_000_000.0);
+                            Append_Log
+                              ("[<] Pong #" & Integer'Image (Iter) &
+                               " de " & MAC_To_String (Sender_Port.Paddr));
+                            Append_Log ("[DEBUG] ::" & Integer'Image (RTT_Us));
+                        else
+                            Append_Log ("[-] Falha ao receber Pong #" & Integer'Image (Iter));
+                        end if;
+                    end if;
+
+                    delay 0.005;
+                end loop;
+
+                Append_Log
+                  ("[CLIENT] >> VM" & Integer'Image (VM_ID) &
+                   " concluiu testes da Rodada" & Integer'Image (Current_Turn));
+
+                delay 0.3;
+
+            elsif VM_ID = Target_VM then
+                -- SERVER ROLE FOR THIS ROUND (Echo Responder)
+                Append_Log
+                  ("[SERVER] << VM" & Integer'Image (VM_ID) &
+                   " atuando como Echo Server para VM" & Integer'Image (Current_Turn) & "...");
+
+                -- Echoes both warm-up pings and benchmark pings
+                for Total_Pkts in 1 .. (N_Warmup + N_Pings) loop
+                    Ok := Comm.Receive (Rx_Msg, Sender_Port);
 
                     if Ok then
-                        Append_Log ("[>] Pacote #" & Integer'Image (Pkt_Idx) & " transmitido.");
+                        -- Immediately echo back the packet to the sender
+                        Ok := Comm.Send (Rx_Msg);
+                        if not Ok then
+                            Append_Log ("[-] Falha ao enviar Echo #" & Integer'Image (Total_Pkts));
+                        end if;
                     else
-                        Append_Log ("[-] Erro ao transmitir pacote #" & Integer'Image (Pkt_Idx));
+                        Append_Log ("[-] Falha ao receber Ping #" & Integer'Image (Total_Pkts));
                     end if;
-                end;
+                end loop;
 
-                delay 0.1;
-            end loop;
+                Append_Log
+                  ("[SERVER] << VM" & Integer'Image (VM_ID) &
+                   " concluiu eco da Rodada" & Integer'Image (Current_Turn));
 
-            Append_Log
-              ("[TX-TURN] >> VM" & Integer'Image (VM_ID) &
-               " concluiu envios do Turno" & Integer'Image (Current_Turn));
+                delay 0.3;
 
-            -- Pause to let peers finish processing
-            delay 0.4;
-
-        else
-            -- RECEIVE TURN
-            Append_Log
-              ("[RX-TURN] << VM" & Integer'Image (VM_ID) &
-               " ouvindo" & Integer'Image (Packets_Per_Turn) &
-               " pacotes da VM" & Integer'Image (Current_Turn) & "...");
-
-            for Pkt_Idx in 1 .. Packets_Per_Turn loop
-                T_Start := Clock;
-                Ok := Comm.Receive (Rx_Msg, Sender_Port);
-                T_End := Clock;
-
-                if Ok then
-                    RTT_Us := Integer (To_Duration (T_End - T_Start) * 1_000_000.0);
-                    Append_Log
-                      ("[<] Recebido de " & MAC_To_String (Sender_Port.Paddr) &
-                       " | Payload: """ & Payload_To_String (Rx_Msg.Data) & """");
-                    Append_Log ("[DEBUG] ::" & Integer'Image (RTT_Us));
-                else
-                    Append_Log
-                      ("[-] Falha ao receber pacote #" & Integer'Image (Pkt_Idx) &
-                       " no Turno" & Integer'Image (Current_Turn));
-                end if;
-            end loop;
-
-        end if;
-
+            else
+                -- IDLE/WAITING ROLE FOR THIS ROUND
+                delay Duration (N_Warmup + N_Pings) * 0.015 + 0.5;
+            end if;
+        end;
     end loop;
 
     -- 3. End of test: Flush all buffered logs to output at once
