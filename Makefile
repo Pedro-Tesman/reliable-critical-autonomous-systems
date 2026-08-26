@@ -1,7 +1,14 @@
 # O semestre acaba sábado...
 amount := 5
 
-all:
+all: clean-ada build-ada install
+	-$(MAKE) stop-vms
+	$(MAKE) up-vms
+	@echo "[PRES] Aguardando 15 segundos para as VMs (boot + latência)..."
+	sleep 15
+	-$(MAKE) stop-vms
+	@echo "[PRES] Gerando gráficos com plot_latency.py..."
+	python3 plot_latency.py
 
 up-vms:
 	mkdir -p logs
@@ -13,7 +20,9 @@ up-vm:
 	qemu-system-x86_64   -cpu host -enable-kvm   -m 128M   -kernel vm/kernel/bzImage   -hda vm/disk/rootfs.img   -append "root=/dev/sda console=ttyS0 earlyprintk=serial rw init=/init so2.vm_id=1"   -device virtio-net-pci,netdev=net0   -netdev socket,id=net0,mcast=230.0.0.1:1234   -nographic -snapshot
 
 stop-vms:
-	killall qemu-system-x86_64
+#	killall qemu-system-x86_64
+	-killall qemu-system-x86_64 2>/dev/null || true
+
 
 build-ada:
 	@echo "[SETUP] :: Setting up Ada environment..."

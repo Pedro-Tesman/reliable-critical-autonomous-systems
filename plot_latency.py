@@ -53,15 +53,15 @@ def load_latencies(logs_dir: str) -> list[float]:
         with open(filepath) as f:
             for lineno, raw in enumerate(f, start=1):
                 line = raw.strip()
-                if not line.startswith("[DEBUG]"):
+                if not line.startswith("[DEBUG] ::"):
                     continue
                 total_lines += 1
-                parts = line.split(None, 1)   # ["[DEBUG]", "<valor>"]
+                parts = line.split("::", 1)   # ["[DEBUG] ", " <valor>"]
                 if len(parts) < 2:
                     print(f"[AVISO] {filepath}:{lineno} — linha [DEBUG] sem valor: {raw!r}")
                     continue
                 try:
-                    latencies.append(float(parts[1]))
+                    latencies.append(float(parts[1].strip()))
                 except ValueError:
                     print(f"[AVISO] {filepath}:{lineno} — valor inválido: {parts[1]!r}")
 
