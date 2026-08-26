@@ -33,7 +33,7 @@ procedure Main is
     Log_File : File_Type;
 
 begin
-    Put_Line ("--- Iniciando Teste via Communicator ---");
+    Put_Line ("--- Init Test ---");
 
     -- 1. Initializes the communication endpoint
     Comm.Init (Addr => My_Port);
@@ -45,7 +45,7 @@ begin
 
     -- 3. Prepares the log file (opens or creates)
     begin
-        Open (Log_File, Append_File, "logs/latencia.log");
+        Open (Log_File, Append_File, "logs/latencias.log");
     exception
         when Name_Error => Create (Log_File, Out_File, "logs/latencia.log");
     end;
@@ -62,16 +62,18 @@ begin
             exit;
         end if;
 
-        Ok := Comm.Receive (Rx_Msg, Sender_Port);
-        T_End := Clock;
+        for Jteration in 1 .. 1 loop
+            Ok := Comm.Receive (Rx_Msg, Sender_Port);
+            T_End := Clock;
 
-        if Ok then
-            RTT_Us := Integer (To_Duration (T_End - T_Start) * 1_000_000.0);
-            Put_Line (Log_File, Integer'Image (RTT_Us));
-        else
-            Put_Line ("[-] Falha ao receber mensagem na iteracao" & Integer'Image (Iteration));
-            exit;
-        end if;
+            if Ok then
+                RTT_Us := Integer (To_Duration (T_End - T_Start) * 1_000_000.0);
+                Put_Line (Log_File, Integer'Image (RTT_Us));
+            else
+                Put_Line ("[-] Falha ao receber mensagem na iteracao" & Integer'Image (Iteration) & "-" & Integer'Image (Jteration));
+                exit;
+            end if;
+        end loop;
     end loop;
 
     Close (Log_File);

@@ -1,6 +1,5 @@
---with System.Storage_Elements; use System.Storage_Elements;
-with Interfaces.C; use Interfaces.C; use type Interfaces.C.int;
---with relib.ethernet;
+with Interfaces.C; use Interfaces.C;
+with relib.ethernet; use relib.ethernet;
 
 package body relib.nic is
     Header_Size : constant := 14;
@@ -159,14 +158,15 @@ package body relib.nic is
                 begin
                     len := Owner.eng.recv (src, prot, data);
                     exit when len <= 0;
-
-                    buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));
-                    if buf /= null then
-                        --  registers asynchronous reception before notifying observers.
-                        --  equivalent to C++'s On_Rx() in the reception task
-                        Owner.Stats.On_Rx (len);
-                        if Owner.Notify (prot, buf) then
-                            null;
+                    if src /= Owner.addr then
+                        buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));
+                        if buf /= null then
+                            --  registers asynchronous reception before notifying observers.
+                            --  equivalent to C++'s On_Rx() in the reception task
+                            Owner.Stats.On_Rx (len);
+                            if Owner.Notify (prot, buf) then
+                                null;
+                            end if;
                         end if;
                     end if;
                 end;
