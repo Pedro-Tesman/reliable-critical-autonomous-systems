@@ -23,4 +23,13 @@ package body relib.ethernet is
 
     end Statistics;
 
+    procedure Free_Buffer (B : in out FrameBuffer_Access) is
+    begin
+        if B /= null then
+            B.In_Use := False;
+            B.Size   := 0;
+            B        := null;
+        end if;
+    end Free_Buffer;
+
 end relib.ethernet;

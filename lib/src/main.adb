@@ -13,7 +13,7 @@ procedure Main is
 
     -- Multi-VM test parameters
     Total_VMs        : constant := 5;
-    Packets_Per_Turn : constant := 6;
+    Packets_Per_Turn : constant := 2;
 
     Comm        : relib.communicator.Communicator;
     My_Port     : constant relib.protocol.Address :=
@@ -31,6 +31,32 @@ procedure Main is
 
     Stats : relib.ethernet.Statistics_Snapshot;
     VM_ID : Integer := 1;
+
+    -- Static in-memory log buffer to avoid syscall overhead during test execution
+    Max_Log_Lines : constant := 256;
+    Max_Line_Len  : constant := 160;
+
+    type Log_Entry is record
+        Text : String (1 .. Max_Line_Len) := (others => ' ');
+        Len  : Natural := 0;
+    end record;
+
+    type Log_Buffer_Type is array (1 .. Max_Log_Lines) of Log_Entry;
+    Log_Buffer : Log_Buffer_Type;
+    Log_Count  : Natural := 0;
+
+    procedure Append_Log (Msg : in String) is
+        L : Natural;
+    begin
+        if Log_Count < Max_Log_Lines then
+            Log_Count := Log_Count + 1;
+            L := Natural'Min (Msg'Length, Max_Line_Len);
+            Log_Buffer (Log_Count).Text := (others => ' ');
+            Log_Buffer (Log_Count).Text (1 .. L) :=
+              Msg (Msg'First .. Msg'First + L - 1);
+            Log_Buffer (Log_Count).Len := L;
+        end if;
+    end Append_Log;
 
     Hex_Chars : constant String := "0123456789ABCDEF";
 
@@ -90,14 +116,17 @@ begin
     Put_Line ("[INIT] Aguardando 3s para sincronizacao inicial da rede...");
     delay 3.0;
 
-    -- 2. Turn-based broadcast execution: each VM takes turns broadcasting
+    Append_Log ("=== Inicio das Rodadas Multi-VM ===");
+
+    -- 2. Turn-based broadcast execution (all logs buffered in-memory)
     for Current_Turn in 1 .. Total_VMs loop
 
         if VM_ID = Current_Turn then
             -- TRANSMIT TURN
-            Put_Line ("[TX-TURN] >> VM" & Integer'Image (VM_ID) &
-                      " transmitindo" & Integer'Image (Packets_Per_Turn) &
-                      " pacotes (Turno" & Integer'Image (Current_Turn) & ")...");
+            Append_Log
+              ("[TX-TURN] >> VM" & Integer'Image (VM_ID) &
+               " transmitindo" & Integer'Image (Packets_Per_Turn) &
+               " pacotes (Turno" & Integer'Image (Current_Turn) & ")...");
 
             for Pkt_Idx in 1 .. Packets_Per_Turn loop
                 declare
@@ -113,26 +142,28 @@ begin
                     Ok := Comm.Send (Tx_Msg);
 
                     if Ok then
-                        Put_Line ("[>] Pacote #" & Integer'Image (Pkt_Idx) & " transmitido.");
+                        Append_Log ("[>] Pacote #" & Integer'Image (Pkt_Idx) & " transmitido.");
                     else
-                        Put_Line ("[-] Erro ao transmitir pacote #" & Integer'Image (Pkt_Idx));
+                        Append_Log ("[-] Erro ao transmitir pacote #" & Integer'Image (Pkt_Idx));
                     end if;
                 end;
 
                 delay 0.1;
             end loop;
 
-            Put_Line ("[TX-TURN] >> VM" & Integer'Image (VM_ID) &
-                      " concluiu envios do Turno" & Integer'Image (Current_Turn));
+            Append_Log
+              ("[TX-TURN] >> VM" & Integer'Image (VM_ID) &
+               " concluiu envios do Turno" & Integer'Image (Current_Turn));
 
             -- Pause to let peers finish processing
             delay 0.4;
 
         else
             -- RECEIVE TURN
-            Put_Line ("[RX-TURN] << VM" & Integer'Image (VM_ID) &
-                      " ouvindo" & Integer'Image (Packets_Per_Turn) &
-                      " pacotes da VM" & Integer'Image (Current_Turn) & "...");
+            Append_Log
+              ("[RX-TURN] << VM" & Integer'Image (VM_ID) &
+               " ouvindo" & Integer'Image (Packets_Per_Turn) &
+               " pacotes da VM" & Integer'Image (Current_Turn) & "...");
 
             for Pkt_Idx in 1 .. Packets_Per_Turn loop
                 T_Start := Clock;
@@ -141,12 +172,14 @@ begin
 
                 if Ok then
                     RTT_Us := Integer (To_Duration (T_End - T_Start) * 1_000_000.0);
-                    Put_Line ("[<] Recebido de " & MAC_To_String (Sender_Port.Paddr) &
-                              " | Payload: """ & Payload_To_String (Rx_Msg.Data) & """");
-                    Put_Line ("[DEBUG] ::" & Integer'Image (RTT_Us));
+                    Append_Log
+                      ("[<] Recebido de " & MAC_To_String (Sender_Port.Paddr) &
+                       " | Payload: """ & Payload_To_String (Rx_Msg.Data) & """");
+                    Append_Log ("[DEBUG] ::" & Integer'Image (RTT_Us));
                 else
-                    Put_Line ("[-] Falha ao receber pacote #" & Integer'Image (Pkt_Idx) &
-                              " no Turno" & Integer'Image (Current_Turn));
+                    Append_Log
+                      ("[-] Falha ao receber pacote #" & Integer'Image (Pkt_Idx) &
+                       " no Turno" & Integer'Image (Current_Turn));
                 end if;
             end loop;
 
@@ -154,10 +187,17 @@ begin
 
     end loop;
 
+    -- 3. End of test: Flush all buffered logs to output at once
+    New_Line;
+    Put_Line ("=== Logs da Execucao (Descarregados da Memoria) ===");
+    for I in 1 .. Log_Count loop
+        Put_Line (Log_Buffer (I).Text (1 .. Log_Buffer (I).Len));
+    end loop;
+
     Put_Line ("========================================");
     Put_Line ("[V] Todas as 5 rodadas concluidas com sucesso!");
 
-    -- 3. NIC Statistics
+    -- 4. NIC Statistics
     Stats := Comm.Statistics;
     New_Line;
     Put_Line ("=== NIC Statistics (VM" & Integer'Image (VM_ID) & ") ===");

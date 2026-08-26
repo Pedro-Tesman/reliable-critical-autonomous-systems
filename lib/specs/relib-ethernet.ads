@@ -17,6 +17,8 @@ package relib.ethernet is
 
     type FrameBuffer_Access is access all FrameBuffer;
 
+    procedure Free_Buffer (B : in out FrameBuffer_Access);
+
     type Statistics_Snapshot is record
         Tx_Packets : Unsigned_64 := 0;
         Tx_Bytes   : Unsigned_64 := 0;

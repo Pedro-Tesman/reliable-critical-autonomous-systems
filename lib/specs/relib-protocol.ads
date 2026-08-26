@@ -22,7 +22,10 @@ package relib.protocol is
 
     function Is_Null (A : Address) return Boolean is (A = No_Address);
 
-    package Proto_Obslib is new obslib (D => FrameBuffer_Access, C => Port);
+    package Proto_Obslib is new obslib
+      (D         => FrameBuffer_Access,
+       C         => Port,
+       Free_Data => ethernet.Free_Buffer);
     package Proto_Observer is new Proto_Obslib.Observer;
     package Proto_Observed is new Proto_Obslib.Observed (Observer_Pkg => Proto_Observer);
 
@@ -34,7 +37,10 @@ package relib.protocol is
 
     MTU : constant Positive := 50 - Header_Size;
 
-    Max_Observers : constant Positive := 8;
+    Default_Max_Observers : constant Positive := 8;
+    Default_Buffer_Size   : constant Positive := 128;
+
+    Max_Observers : constant Positive := Default_Max_Observers;
 
     type Protocol is limited new relib.nic.Observer with private;
 
@@ -63,7 +69,9 @@ package relib.protocol is
 private
 
     -- 1. creates a subtype with fixed discriminants
-	subtype NIC_Device is relib.nic.NIC (Max_Observers => 8, Buffer_Size => 32);
+    subtype NIC_Device is relib.nic.NIC
+      (Max_Observers => Default_Max_Observers,
+       Buffer_Size   => Default_Buffer_Size);
 
     -- 2. defines the access to this subtype
     type NIC_Device_Access is access all NIC_Device;

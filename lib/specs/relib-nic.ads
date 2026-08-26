@@ -15,7 +15,10 @@ package relib.nic is
 
     function "=" (Left, Right : FrameBuffer_Access) return Boolean renames ethernet."=";
 
-    package NIC_Obslib is new obslib (D => FrameBuffer_Access, C => ProtocolNumber);
+    package NIC_Obslib is new obslib
+      (D         => FrameBuffer_Access,
+       C         => ProtocolNumber,
+       Free_Data => ethernet.Free_Buffer);
     package NIC_Observer is new NIC_Obslib.Observer;
     package NIC_Observed is new NIC_Obslib.Observed (Observer_Pkg => NIC_Observer);
 

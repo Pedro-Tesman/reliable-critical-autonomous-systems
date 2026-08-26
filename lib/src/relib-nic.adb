@@ -89,11 +89,7 @@ package body relib.nic is
     procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
         pragma Unreferenced (self);
     begin
-        if buf /= null then
-            buf.In_Use := False;
-            buf.Size   := 0;
-        end if;
-        buf := null;
+        ethernet.Free_Buffer (buf);
     end free;
 
     function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is

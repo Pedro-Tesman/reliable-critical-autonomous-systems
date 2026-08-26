@@ -7,13 +7,14 @@ package body obslib.observer is
             if Count = Capacity then
                 --  Full: drop the oldest pending notification so the newest
                 --  one (the more relevant, we hope) always gets through.
+                Free_Data (Buf (Head));
                 Head := Head mod Capacity + 1;
                 Count := Count - 1;
-			end if;
+            end if;
 
-			Buf (Tail) := Item;
-			Tail := Tail mod Capacity + 1;
-			Count := Count + 1;
+            Buf (Tail) := Item;
+            Tail := Tail mod Capacity + 1;
+            Count := Count + 1;
         end Push;
 
       entry Pop (Item : out D) when Count > 0 is
