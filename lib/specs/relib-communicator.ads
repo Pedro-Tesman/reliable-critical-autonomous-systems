@@ -5,7 +5,7 @@ with relib.ethernet;
 package relib.communicator is
 
 	-- Ammount of messages until start discarding
-	Default_Capacity : constant Positive := 8;
+	Default_Capacity : constant Positive := 32;
 
 	type Communicator is
 	  new relib.protocol.Proto_Observer.Concurrent_Observer (Default_Capacity) with private;

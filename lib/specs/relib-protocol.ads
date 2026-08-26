@@ -63,7 +63,7 @@ package relib.protocol is
 private
 
     -- 1. creates a subtype with fixed discriminants
-	subtype NIC_Device is relib.nic.NIC (Max_Observers => 8, Buffer_Size => 16);
+	subtype NIC_Device is relib.nic.NIC (Max_Observers => 8, Buffer_Size => 32);
 
     -- 2. defines the access to this subtype
     type NIC_Device_Access is access all NIC_Device;
