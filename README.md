@@ -2,15 +2,9 @@
 
 Trabalho da disciplina **INE5424 — Sistemas Operacionais II (2026/2)**, UFSC.
 
-> ⚠️ **Preencher antes de entregar:** nome do grupo, integrantes e matrículas.
-> Não tenho essa informação, então deixei um placeholder abaixo — troque antes do commit final.
-
-**Grupo:** _<nome do grupo>_
 **Integrantes:**
-- _<Nome Completo 1>_ — _<matrícula>_
-- _<Nome Completo 2>_ — _<matrícula>_
-- _<Nome Completo 3>_ — _<matrícula>_
-
+- Pedro Henrique Tesman
+- Thiago Seberino Pereira
 ---
 
 ## Sobre o projeto
@@ -105,27 +99,19 @@ Engine                   <- raw socket AF_PACKET (SOCK_RAW), Ethernet puro, sem 
 
 ```
 .
-├── obslib*.ad[bs]           -- biblioteca genérica de Observer/Observed
-├── concurrency.ad[bs]       -- semáforo contador (protected object)
-├── rawsockets.ads           -- bindings POSIX (AF_PACKET, ioctl, fcntl, sockaddr_ll, ...)
-├── relib.ads                -- pacote raiz
-├── relib-ethernet.ads       -- tipos de frame/endereço/buffer
-├── relib-engine.ad[bs]      -- raw socket (Etapa 1); memória compartilhada (Etapa 2, futuro)
-├── relib-nic.ad[bs]         -- NIC (pool de buffers + Observer/Observed por protocolo)
-├── relib-protocol.ad[bs]    -- Protocol (endereçamento lógico por Port)
-├── relib-communicator.ad[bs]-- Communicator (ponto final bloqueante)
-├── relib-message.ads        -- Message (payload trocado)
-├── main.adb                 -- demo/teste de integração ponta a ponta
-├── doc/                     -- especificações, diagramas e slides das apresentações
-│   └── INE5424_-_Projeto_2026-2.pdf
-└── Makefile                 -- TODO: ainda não versionado neste snapshot
+├── lib/
+│   ├── specs/                   -- (.ads) Especificações (Raw Sockets, Ethernet, Engine, Protocol)
+│   └── src/                     -- (.adb) Implementações e o main.adb (teste de integração)
+├── vm/
+│   ├── disk/rootfs.img          -- Imagem ext4 da máquina virtual (contendo o /init)
+│   └── kernel/bzImage           -- Kernel Linux x86_64 PREEMPT_RT compilado
+├── doc/                         -- Especificações, diagramas e gráficos gerados
+├── logs/                        -- (Gerado) Logs seriais de cada VM (vm_1.log, etc)
+├── Makefile                     -- Automação (build, run, stop, clean)
+├── install-app.sh               -- Instala o main.adb dentro do rootfs.img usando debugfs
+├── plot_latency.py              -- Script Python para extrair latências dos logs e plotar gráficos
+└── README.md                    -- Este arquivo
 ```
-
-> ⚠️ Não recebi um `Makefile` nem a pasta `doc/` neste momento — o enunciado exige que
-> `make`, na raiz do repositório, compile e rode todos os testes de avaliação, e que a pasta
-> `doc/` contenha as especificações/diagramas e os slides das apresentações de andamento. Isso
-> ainda precisa ser criado/organizado antes da entrega (você comentou que vai cuidar do
-> `Makefile`).
 
 ## Como compilar e rodar
 

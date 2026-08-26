@@ -1,25 +1,4 @@
 #!/usr/bin/env python3
-"""
-plot_latency.py — Análise de Latência (RTT) — reliable-critical-autonomous-systems
-====================================================================================
-Completamente desacoplado do código Ada.
-
-Lê:  logs/vm_*.log  (gerados pelo make up-vms via porta serial de cada VM)
-     Extrai linhas no formato:  [DEBUG] <valor_em_us>
-     Exemplo:                   [DEBUG] 342
-
-Calcula:
-  - média, mediana, desvio padrão (s), variância (s²)
-  - mínimo, máximo
-  - percentis p_25 e p_75
-
-Salva:
-  doc/latency_boxplot.png
-  doc/latency_histogram.png
-
-Uso:
-  python3 plot_latency.py [--logs-dir logs/] [--out-dir doc/]
-"""
 
 import argparse
 import glob
@@ -132,7 +111,7 @@ def print_stats(s: dict) -> None:
 
 def save_boxplot(latencies: list[float], s: dict, out_path: str) -> None:
     fig, ax = plt.subplots(figsize=(6, 7), constrained_layout=True)
-    fig.suptitle("Latência RTT — Boxplot", fontsize=14, fontweight="bold")
+    fig.suptitle("Latência RTT", fontsize=14, fontweight="bold")
 
     ax.boxplot(
         latencies,
@@ -148,9 +127,9 @@ def save_boxplot(latencies: list[float], s: dict, out_path: str) -> None:
     ax.grid(axis="y", linestyle="--", alpha=0.5)
 
     for label, val, color in [
-        ("p25",    s["p25"],    "#2a9d8f"),
+        #("p25",    s["p25"],    "#2a9d8f"),
         ("mediana", s["median"], "#e63946"),
-        ("p75",    s["p75"],    "#2a9d8f"),
+        #("p75",    s["p75"],    "#2a9d8f"),
         ("média",  s["mean"],   "#f4a261"),
     ]:
         ax.axhline(val, color=color, linestyle=":", linewidth=1, alpha=0.8)
@@ -159,13 +138,13 @@ def save_boxplot(latencies: list[float], s: dict, out_path: str) -> None:
 
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
-    print(f"[✓] Boxplot salvo em: {out_path}")
+    print(f"[V] Boxplot salvo em: {out_path}")
     plt.close(fig)
 
 
 def save_histogram(latencies: list[float], s: dict, out_path: str) -> None:
     fig, ax = plt.subplots(figsize=(8, 5), constrained_layout=True)
-    fig.suptitle("Latência RTT — Histograma", fontsize=14, fontweight="bold")
+    fig.suptitle("Latência RTT", fontsize=14, fontweight="bold")
 
     n_bins = max(10, min(50, len(latencies) // 5))
     ax.hist(latencies, bins=n_bins, color="#457b9d", alpha=0.75, edgecolor="white")
@@ -195,7 +174,7 @@ def save_histogram(latencies: list[float], s: dict, out_path: str) -> None:
 
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
-    print(f"[✓] Histograma salvo em: {out_path}")
+    print(f"[V] Histograma salvo em: {out_path}")
     plt.close(fig)
 
 
@@ -222,7 +201,7 @@ def main() -> None:
 
     out = Path(args.out_dir)
     save_boxplot(latencies, s, str(out / "latency_boxplot.png"))
-    save_histogram(latencies, s, str(out / "latency_histogram.png"))
+    #save_histogram(latencies, s, str(out / "latency_histogram.png"))
 
 
 if __name__ == "__main__":
