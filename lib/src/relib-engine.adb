@@ -6,7 +6,8 @@ package body relib.engine is
 		ifr   : ifreq;
 		ret   : int;
 		flags : int;
-		ev    : aliased epoll_event;
+        ev    : aliased epoll_event;
+        ifr_mac  : aliased RawSockets.ifreq_hw;
 	begin
 		-- open fd (file descriptor)
 		self.fd := socket (AF_PACKET, SOCK_RAW, ETH_P_ALL);
@@ -15,7 +16,7 @@ package body relib.engine is
 		end if;
 
 		-- get interface (lo)
-		ifr.ifr_name (1 .. 3) := Interfaces.C.To_C ("lo");
+		ifr.ifr_name (1 .. 5) := Interfaces.C.To_C ("eth0");
 		ret := ioctl (self.fd, RawSockets.SIOCGIFINDEX, ifr'Address);
 		if ret < 0 then
 			return;
@@ -69,7 +70,16 @@ package body relib.engine is
 			return;
 		end if;
 
-		self.running := True;
+        ifr_mac.ifr_name := ifr.ifr_name;
+        ret := ioctl (self.fd, RawSockets.SIOCGIFHWADDR, ifr_mac'Address);
+        if ret = 0 then
+            for I in Storage_Offset (0) .. Storage_Offset (5) loop
+                self.e_mac (I) := Storage_Element (
+                                                   Interfaces.C.char'Pos (ifr_mac.ifr_hwaddr.sa_data (size_t (I + 1)))
+                                                  );            end loop;
+        end if;
+        self.running := True;
+
     end open;
 
     function send (self : in out E; to : in MAC; prot : in ethernet.Protocol; data : in Storage_Array) return Integer is

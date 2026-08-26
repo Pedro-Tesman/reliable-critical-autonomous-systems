@@ -101,5 +101,22 @@ package RawSockets is
 	pragma Import (C, read, "read");
 
 	function write (fd : int; buf : System.Address; count : size_t) return unsigned_short;
-	pragma Import (C, write, "write");
+    pragma Import (C, write, "write");
+
+    -- Const to get the hell MAC (0x8927)
+    SIOCGIFHWADDR : constant unsigned_long := 16#8927#;
+
+    -- sockaddr
+    type sockaddr is record
+        sa_family : unsigned_short;
+        sa_data   : Interfaces.C.char_array (1 .. 14);
+    end record;
+    pragma Convention (C, sockaddr);
+
+    -- struct to get MAC
+    type ifreq_hw is record
+        ifr_name  : Interfaces.C.char_array (1 .. 16);
+        ifr_hwaddr : aliased sockaddr;
+    end record;
+    pragma Convention (C, ifreq_hw);
 end RawSockets;
