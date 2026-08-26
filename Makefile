@@ -8,7 +8,10 @@ all: clean-ada build-ada install
 	sleep 15
 	-$(MAKE) stop-vms
 	@echo "[PRES] Gerando gráficos com plot_latency.py..."
-	python3 plot_latency.py
+	@python -m venv .venv
+	.venv/bin/pip install -r requirements.txt
+	.venv/bin/python3 plot_latency.py
+
 
 up-vms:
 	mkdir -p logs
