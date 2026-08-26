@@ -1,4 +1,4 @@
-with relib.ethernet;
+--with relib.ethernet;
 with Ada.Unchecked_Deallocation;
 
 package body relib.protocol is
@@ -10,35 +10,15 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
       (Object => NIC_Device,
        Name   => NIC_Device_Access);
 
-    -- aux functions for dealing with the byte order
-    procedure Put_Port_Frame (F : in out relib.ethernet.Frame; At_Offset : Storage_Offset; P : Port) is
-        V : constant Natural := Natural (P);
-    begin
-        F (At_Offset)     := Storage_Element (V / 256);
-        F (At_Offset + 1) := Storage_Element (V mod 256);
-    end Put_Port_Frame;
-
-    function Get_Port_Frame (F : relib.ethernet.Frame; At_Offset : Storage_Offset) return Port is
-    begin
-        return Port (Natural (F (At_Offset)) * 256 + Natural (F (At_Offset + 1)));
-    end Get_Port_Frame;
-
-    function Get_Port_Raw (Buf : Storage_Array; At_Offset : Storage_Offset) return Port is
-    begin
-        return Port (Natural (Buf (At_Offset)) * 256 + Natural (Buf (At_Offset + 1)));
-    end Get_Port_Raw;
-
-    ------------------------------------------------------------------
-
     procedure Init (Self : in out Protocol) is
     begin
-        -- 1. Aloca a propria NIC com seus discriminantes
+        -- 1. Allocates its own NIC with its discriminants
         Self.Nic := new relib.nic.NIC (Max_Observers => 8, Buffer_Size => 16);
 
-        -- 2. Inicializa o hardware/socket cru da NIC
+        -- 2. Initializes the raw hardware/socket of the NIC
         Self.Nic.Init;
 
-        -- 3. Registra o proprio protocolo como Observer da NIC
+        -- 3. Registers the protocol itself as an Observer of the NIC
         Self.Nic.Attach (Self'Unchecked_Access, PROTO);
     end Init;
 
@@ -98,7 +78,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
             return -1;
         end if;
 
-        From := (Paddr => Src, Port_Num => 0);-- Get_Port_Raw (Raw, 0));
+        From := (Paddr => Src, Port_Num => 0); -- Get_Port_Raw (Raw, 0));
 
         Payload_Len := N - Header_Size;
         if Payload'Length < Storage_Offset (Payload_Len) then
@@ -145,10 +125,6 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
         end if;
     end Update;
 
-    ---------------------------------------------------------------------------
-    --  Statistics
-    --  Delega à NIC subjacente; retorna um snapshot atômico e consistente.
-    ---------------------------------------------------------------------------
     function Statistics (Self : in out Protocol) return relib.ethernet.Statistics_Snapshot is
     begin
         if Self.Nic = null then

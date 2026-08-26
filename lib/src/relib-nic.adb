@@ -1,6 +1,6 @@
-with System.Storage_Elements; use System.Storage_Elements;
+--with System.Storage_Elements; use System.Storage_Elements;
 with Interfaces.C; use Interfaces.C; use type Interfaces.C.int;
-with relib.ethernet;
+--with relib.ethernet;
 
 package body relib.nic is
     Header_Size : constant := 14;
@@ -14,7 +14,7 @@ package body relib.nic is
             self.buffer (I).In_Use := False;
         end loop;
 
-        -- Passa o ponteiro da instancia para a task
+        -- Passing the pointer of the instance to the task
         self.Rx_Task.Start (self'Unchecked_Access);
     end init;
 
@@ -79,8 +79,7 @@ package body relib.nic is
 
         Result := self.eng.send (Dst, Prot, Payload);
 
-        --  Registra a transmissão apenas se o envio foi bem-sucedido.
-        --  Equivalente a On_Tx() do C++ chamado após cada send().
+        --  Records the transmission only if the send was successful
         if Result > 0 then
             self.Stats.On_Tx (buf.Size);
         end if;
@@ -89,6 +88,7 @@ package body relib.nic is
     end send;
 
     procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
+        pragma Unreferenced (self);
     begin
         if buf /= null then
             buf.In_Use := False;
@@ -98,6 +98,7 @@ package body relib.nic is
     end free;
 
     function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
+        pragma Unreferenced (self);
     begin
         if buf = null or else not buf.In_Use then
             return -1;
@@ -136,9 +137,8 @@ package body relib.nic is
     end alloc_rx;
 
     task body Receive_Data_Task is
-		Owner : NIC_Access := null;
-		MAX_FRAME : constant := 2048;
-		fds : Boolean;
+        Owner : NIC_Access := null;
+        MAX_FRAME : constant := 2048;
     begin
         accept Start (Ow : NIC_Access) do
             Owner := Ow;
@@ -162,21 +162,18 @@ package body relib.nic is
 
                     buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));
                     if buf /= null then
-                        --  Registra recepção assimíncrona antes de notificar observers.
-                        --  Equivalente a On_Rx() do C++ na tarefa de recepção.
+                        --  registers asynchronous reception before notifying observers.
+                        --  equivalent to C++'s On_Rx() in the reception task
                         Owner.Stats.On_Rx (len);
-                        fds := Owner.Notify (prot, buf);
+                        if Owner.Notify (prot, buf) then
+                            null;
+                        end if;
                     end if;
                 end;
             end loop;
         end loop;
     end Receive_Data_Task;
 
-    ---------------------------------------------------------------------------
-    --  Statistics
-    --  Delega ao protected object interno Stats e retorna um snapshot.
-    --  Equivalente a `const Statistics & NIC::statistics()` da API do PDF.
-    ---------------------------------------------------------------------------
     function Statistics (self : in out NIC) return ethernet.Statistics_Snapshot is
     begin
         return self.Stats.Get_Snapshot;

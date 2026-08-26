@@ -38,7 +38,7 @@ package relib.protocol is
 
     type Protocol is limited new relib.nic.Observer with private;
 
-    -- Removido parametro Nic: inicializa e aloca internamente
+    -- removed parameter NIC: initializes and allocates internally
     procedure Init (Self : in out Protocol);
 
     procedure Close (Self : in out Protocol);
@@ -57,17 +57,16 @@ package relib.protocol is
     procedure Attach (Obs : Observer_Access; Addr : Address);
     procedure Detach (Obs : Observer_Access; Addr : Address);
 
-    --  Retorna snapshot das estatísticas de rede coletadas pela NIC.
-    --  Equivalente ao `const Statistics & statistics()` da API do PDF.
+    -- returns network stats snapshots collected by the NIC
     function Statistics (Self : in out Protocol) return relib.ethernet.Statistics_Snapshot;
 
 private
 
-	-- 1. Cria um subtipo com os discriminantes fixos
+   -- 1. creates a subtype with fixed discriminants
 	subtype NIC_Device is relib.nic.NIC (Max_Observers => 8, Buffer_Size => 16);
 
-    -- 2. Define o access para esse subtipo
-	type NIC_Device_Access is access all NIC_Device;
+   -- 2. defines the access to this subtype
+   type NIC_Device_Access is access all NIC_Device;
 	overriding procedure Update
       (Self      : in out Protocol;
 		 Condition : in     ProtocolNumber;

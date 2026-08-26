@@ -1,4 +1,5 @@
 with Ada.Unchecked_Deallocation;
+with relib.ethernet; use relib.ethernet;
 
 package body relib.communicator is
 
@@ -53,10 +54,6 @@ package body relib.communicator is
 		return Size > 0;
 	end Receive;
 
-	---------------------------------------------------------------------------
-	--  Statistics
-	--  Delega pela cadeia Communicator -> Protocol -> NIC -> Stats.Get_Snapshot.
-	---------------------------------------------------------------------------
 	function Statistics (Self : in out Communicator) return relib.ethernet.Statistics_Snapshot is
 	begin
 		if Self.Channel = null then

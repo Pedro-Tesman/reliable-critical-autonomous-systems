@@ -31,13 +31,13 @@ package relib.nic is
     end Receive_Data_Task;
 
     type NIC (Max_Observers : Positive; Buffer_Size : Positive) is
-      limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
-        addr    : Address;
-        buffer  : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-        eng     : E;
-        Rx_Task : Receive_Data_Task;
-        Stats   : ethernet.Statistics;
-    end record;
+        limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
+            addr    : Address;
+            buffer  : aliased FrameBuffer_Pool (1 .. Buffer_Size);
+            eng     : E;
+            Rx_Task : Receive_Data_Task;
+            Stats   : ethernet.Statistics;
+        end record;
 
     procedure init (self : in out NIC);
 
@@ -46,6 +46,8 @@ package relib.nic is
 
     function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access;
     function send (self : in out NIC; buf : FrameBuffer_Access) return Integer;
+    -- the two below doesn't use 'self' inside the body
+    -- but we are required to put it in the spec
     procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
     function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
 
