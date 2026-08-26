@@ -4,8 +4,9 @@ amount := 5
 all:
 
 up-vms:
+	mkdir -p logs
 	for i in $$(seq 1 $(amount)); do \
-	qemu-system-x86_64   -cpu host -enable-kvm   -m 128M   -kernel vm/kernel/bzImage   -hda vm/disk/rootfs.img   -append "root=/dev/sda console=ttyS0 earlyprintk=serial rw init=/init "   -device virtio-net-pci,netdev=net0   -netdev socket,id=net0,mcast=230.0.0.1:1234   -daemonize -snapshot ; \
+	qemu-system-x86_64   -cpu host -enable-kvm   -m 128M   -kernel vm/kernel/bzImage   -hda vm/disk/rootfs.img   -append "root=/dev/sda console=ttyS0 earlyprintk=serial rw init=/init "   -device virtio-net-pci,netdev=net0,mac=52:54:00:12:34:5$$i   -netdev socket,id=net0,mcast=230.0.0.1:1234   -daemonize -snapshot -display none -serial file:logs/vm_$$i.log ; \
 	done
 
 up-vm:

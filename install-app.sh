@@ -27,6 +27,7 @@ if [[ ! -f "$DISK_IMG" ]]; then
 fi
 
 debugfs -w "$DISK_IMG" -R "mkdir /student" 2>/dev/null || true
+debugfs -w "$DISK_IMG" -R "rm /student/app" 2>/dev/null || true
 debugfs -w "$DISK_IMG" -R "write $APP /student/app"
 debugfs -w "$DISK_IMG" -R "set_inode_field /student/app i_mode 0100755"
 

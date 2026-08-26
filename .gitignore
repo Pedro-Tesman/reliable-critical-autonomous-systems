@@ -60,5 +60,5 @@ Testing/
 .cache/
 __pycache__/
 
-# VM disk images (grandes demais para o Git — compartilhe fora do repo)
+# VM disk images (grandes demais para o Git - compartilhe fora do repo)
 vm/disk/

@@ -4,23 +4,25 @@ plot_latency.py — Análise de Latência (RTT) — reliable-critical-autonomous
 ====================================================================================
 Completamente desacoplado do código Ada.
 
-Lê:  logs/latencia.log  (um valor inteiro em µs por linha, gerado automaticamente
-                          a cada execução do programa Ada)
+Lê:  logs/vm_*.log  (gerados pelo make up-vms via porta serial de cada VM)
+     Extrai linhas no formato:  [DEBUG] <valor_em_us>
+     Exemplo:                   [DEBUG] 342
 
 Calcula:
   - média, mediana, desvio padrão (s), variância (s²)
   - mínimo, máximo
   - percentis p_25 e p_75
 
-Salva: doc/latency_plot.png  (figura com boxplot + histograma)
+Salva:
+  doc/latency_boxplot.png
+  doc/latency_histogram.png
 
 Uso:
-  python3 plot_latency.py [--log logs/latencia.log] [--out doc/latency_plot.png]
+  python3 plot_latency.py [--logs-dir logs/] [--out-dir doc/]
 """
 
 import argparse
-import math
-import os
+import glob
 import statistics
 import sys
 from pathlib import Path
@@ -29,34 +31,53 @@ import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# Helpers
-# ──────────────────────────────────────────────────────────────────────────────
+####################################################################################################
+### PARSING
+####################################################################################################
+def load_latencies(logs_dir: str) -> list[float]:
+    """
+    Varre todos os arquivos logs/vm_*.log e coleta valores de linhas
+    no formato '[DEBUG] <número>'.
+    """
+    pattern = str(Path(logs_dir) / "vm_*.log")
+    files = sorted(glob.glob(pattern))
 
-def load_latencies(path: str) -> list[float]:
-    """Lê o arquivo de log e retorna lista de latências em µs."""
-    latencies: list[float] = []
-    p = Path(path)
-    if not p.exists():
-        print(f"[ERRO] Arquivo não encontrado: {path}", file=sys.stderr)
+    if not files:
+        print(f"[ERRO] Nenhum arquivo encontrado em: {pattern}", file=sys.stderr)
         sys.exit(1)
 
-    with p.open() as f:
-        for lineno, raw in enumerate(f, start=1):
-            line = raw.strip()
-            if not line:
-                continue
-            try:
-                latencies.append(float(line))
-            except ValueError:
-                print(f"[AVISO] Linha {lineno} ignorada (valor inválido): {raw!r}")
+    latencies: list[float] = []
+    total_lines = 0
+
+    for filepath in files:
+        with open(filepath) as f:
+            for lineno, raw in enumerate(f, start=1):
+                line = raw.strip()
+                if not line.startswith("[DEBUG]"):
+                    continue
+                total_lines += 1
+                parts = line.split(None, 1)   # ["[DEBUG]", "<valor>"]
+                if len(parts) < 2:
+                    print(f"[AVISO] {filepath}:{lineno} — linha [DEBUG] sem valor: {raw!r}")
+                    continue
+                try:
+                    latencies.append(float(parts[1]))
+                except ValueError:
+                    print(f"[AVISO] {filepath}:{lineno} — valor inválido: {parts[1]!r}")
+
+    print(f"[INFO] {len(files)} arquivo(s) lido(s), {total_lines} linha(s) [DEBUG] encontrada(s), "
+          f"{len(latencies)} amostra(s) válida(s).")
 
     if not latencies:
-        print("[ERRO] Nenhuma amostra válida encontrada no log.", file=sys.stderr)
+        print("[ERRO] Nenhuma amostra válida encontrada nos logs.", file=sys.stderr)
         sys.exit(1)
 
     return latencies
 
+
+####################################################################################################
+### STATS
+####################################################################################################
 
 def percentile(data: list[float], p: float) -> float:
     """Percentil por interpolação linear (compatível com numpy.percentile)."""
@@ -102,28 +123,18 @@ def print_stats(s: dict) -> None:
     print(f"  Média              : {s['mean']:.2f} µs")
     print(f"  Mediana            : {s['median']:.2f} µs")
     print(f"  Desvio Padrão (s)  : {s['stdev']:.2f} µs")
-    print(f"  Variância (s²)     : {s['variance']:.2f} µs²")
-    print(f"  Mínimo             : {s['minimum']:.2f} µs")
-    print(f"  Máximo             : {s['maximum']:.2f} µs")
-    print(f"  p_25               : {s['p25']:.2f} µs")
-    print(f"  p_75               : {s['p75']:.2f} µs")
     print(sep)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# Plot
-# ──────────────────────────────────────────────────────────────────────────────
+####################################################################################################
+### PLOTS
+####################################################################################################
 
-def save_plot(latencies: list[float], s: dict, out_path: str) -> None:
-    fig = plt.figure(figsize=(12, 6), constrained_layout=True)
-    fig.suptitle("Análise de Latência — RTT Loopback (Etapa 1)", fontsize=14, fontweight="bold")
+def save_boxplot(latencies: list[float], s: dict, out_path: str) -> None:
+    fig, ax = plt.subplots(figsize=(6, 7), constrained_layout=True)
+    fig.suptitle("Latência RTT — Boxplot", fontsize=14, fontweight="bold")
 
-    gs = gridspec.GridSpec(1, 2, figure=fig)
-    ax_box = fig.add_subplot(gs[0, 0])
-    ax_hist = fig.add_subplot(gs[0, 1])
-
-    # ── Boxplot ──────────────────────────────────────────────────────────────
-    bp = ax_box.boxplot(
+    ax.boxplot(
         latencies,
         orientation="vertical",
         patch_artist=True,
@@ -132,36 +143,45 @@ def save_plot(latencies: list[float], s: dict, out_path: str) -> None:
         boxprops=dict(facecolor="#457b9d", alpha=0.7),
         whiskerprops=dict(linestyle="--"),
     )
-    ax_box.set_title("Boxplot")
-    ax_box.set_ylabel("RTT (µs)")
-    ax_box.set_xticks([])
-    ax_box.grid(axis="y", linestyle="--", alpha=0.5)
+    ax.set_ylabel("RTT (µs)")
+    ax.set_xticks([])
+    ax.grid(axis="y", linestyle="--", alpha=0.5)
 
-    # Anotações das estatísticas no boxplot
     for label, val, color in [
-        ("p25", s["p25"], "#2a9d8f"),
-        ("median", s["median"], "#e63946"),
-        ("p75", s["p75"], "#2a9d8f"),
-        ("mean", s["mean"], "#f4a261"),
+        ("p25",    s["p25"],    "#2a9d8f"),
+        ("mediana", s["median"], "#e63946"),
+        ("p75",    s["p75"],    "#2a9d8f"),
+        ("média",  s["mean"],   "#f4a261"),
     ]:
-        ax_box.axhline(val, color=color, linestyle=":", linewidth=1, alpha=0.8)
-        ax_box.text(1.15, val, f"{label}={val:.0f}", va="center", fontsize=8, color=color,
-                    transform=ax_box.get_yaxis_transform())
+        ax.axhline(val, color=color, linestyle=":", linewidth=1, alpha=0.8)
+        ax.text(1.15, val, f"{label}={val:.0f}", va="center", fontsize=8,
+                color=color, transform=ax.get_yaxis_transform())
 
-    # ── Histograma ───────────────────────────────────────────────────────────
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    print(f"[✓] Boxplot salvo em: {out_path}")
+    plt.close(fig)
+
+
+def save_histogram(latencies: list[float], s: dict, out_path: str) -> None:
+    fig, ax = plt.subplots(figsize=(8, 5), constrained_layout=True)
+    fig.suptitle("Latência RTT — Histograma", fontsize=14, fontweight="bold")
+
     n_bins = max(10, min(50, len(latencies) // 5))
-    ax_hist.hist(latencies, bins=n_bins, color="#457b9d", alpha=0.75, edgecolor="white")
-    ax_hist.axvline(s["mean"], color="#f4a261", linestyle="--", linewidth=1.5, label=f"Média ({s['mean']:.0f} µs)")
-    ax_hist.axvline(s["median"], color="#e63946", linestyle="-.", linewidth=1.5, label=f"Mediana ({s['median']:.0f} µs)")
-    ax_hist.axvline(s["p25"], color="#2a9d8f", linestyle=":", linewidth=1.2, label=f"p25 ({s['p25']:.0f} µs)")
-    ax_hist.axvline(s["p75"], color="#2a9d8f", linestyle=":", linewidth=1.2, label=f"p75 ({s['p75']:.0f} µs)")
-    ax_hist.set_title("Histograma de RTT")
-    ax_hist.set_xlabel("RTT (µs)")
-    ax_hist.set_ylabel("Frequência")
-    ax_hist.legend(fontsize=8)
-    ax_hist.grid(linestyle="--", alpha=0.4)
+    ax.hist(latencies, bins=n_bins, color="#457b9d", alpha=0.75, edgecolor="white")
+    ax.axvline(s["mean"],   color="#f4a261", linestyle="--", linewidth=1.5,
+               label=f"Média ({s['mean']:.0f} µs)")
+    ax.axvline(s["median"], color="#e63946", linestyle="-.", linewidth=1.5,
+               label=f"Mediana ({s['median']:.0f} µs)")
+    ax.axvline(s["p25"],    color="#2a9d8f", linestyle=":",  linewidth=1.2,
+               label=f"p25 ({s['p25']:.0f} µs)")
+    ax.axvline(s["p75"],    color="#2a9d8f", linestyle=":",  linewidth=1.2,
+               label=f"p75 ({s['p75']:.0f} µs)")
+    ax.set_xlabel("RTT (µs)")
+    ax.set_ylabel("Frequência")
+    ax.legend(fontsize=8)
+    ax.grid(linestyle="--", alpha=0.4)
 
-    # Caixa de texto com resumo estatístico
     summary = (
         f"n={s['n']}\n"
         f"σ={s['stdev']:.1f} µs\n"
@@ -169,42 +189,40 @@ def save_plot(latencies: list[float], s: dict, out_path: str) -> None:
         f"min={s['minimum']:.0f} µs\n"
         f"max={s['maximum']:.0f} µs"
     )
-    ax_hist.text(
-        0.97, 0.97, summary,
-        transform=ax_hist.transAxes,
-        fontsize=8, va="top", ha="right",
-        bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.8),
-    )
+    ax.text(0.97, 0.97, summary, transform=ax.transAxes,
+            fontsize=8, va="top", ha="right",
+            bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.8))
 
-    # ── Salva ────────────────────────────────────────────────────────────────
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
-    print(f"[✓] Gráfico salvo em: {out_path}")
+    print(f"[✓] Histograma salvo em: {out_path}")
     plt.close(fig)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# Main
-# ──────────────────────────────────────────────────────────────────────────────
-
+####################################################################################################
+### main
+####################################################################################################
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Calcula estatísticas de latência RTT e salva gráfico."
+        description="Coleta latências de logs/vm_*.log e gera estatísticas + gráficos."
     )
     parser.add_argument(
-        "--log", default="logs/latencia.log",
-        help="Caminho para o arquivo de log gerado pelo Ada (padrão: logs/latencia.log)"
+        "--logs-dir", default="logs/",
+        help="Diretório contendo os arquivos vm_*.log (padrão: logs/)"
     )
     parser.add_argument(
-        "--out", default="doc/latency_plot.png",
-        help="Caminho de saída para o gráfico (padrão: doc/latency_plot.png)"
+        "--out-dir", default="doc/",
+        help="Diretório de saída para os gráficos (padrão: doc/)"
     )
     args = parser.parse_args()
 
-    latencies = load_latencies(args.log)
+    latencies = load_latencies(args.logs_dir)
     s = compute_stats(latencies)
     print_stats(s)
-    save_plot(latencies, s, args.out)
+
+    out = Path(args.out_dir)
+    save_boxplot(latencies, s, str(out / "latency_boxplot.png"))
+    save_histogram(latencies, s, str(out / "latency_histogram.png"))
 
 
 if __name__ == "__main__":

@@ -30,7 +30,6 @@ procedure Main is
     -- Stats snapshot
     Stats : relib.ethernet.Statistics_Snapshot;
 
-    Log_File : File_Type;
 
 begin
     Put_Line ("--- Init Test ---");
@@ -43,12 +42,6 @@ begin
         Tx_Msg.Data (Storage_Offset (I - Test_String'First)) := Storage_Element (Character'Pos (Test_String (I)));
     end loop;
 
-    -- 3. Prepares the log file (opens or creates)
-    begin
-        Open (Log_File, Append_File, "logs/latencias.log");
-    exception
-        when Name_Error => Create (Log_File, Out_File, "logs/latencia.log");
-    end;
 
     -- 4. Sends N pings in a loop
     Put_Line ("[>] Iniciando loopback de 5 mensagens...");
@@ -68,7 +61,7 @@ begin
 
             if Ok then
                 RTT_Us := Integer (To_Duration (T_End - T_Start) * 1_000_000.0);
-                Put_Line (Log_File, Integer'Image (RTT_Us));
+                Put_Line ("[DEBUG]" & Integer'Image (RTT_Us));
             else
                 Put_Line ("[-] Falha ao receber mensagem na iteracao" & Integer'Image (Iteration) & "-" & Integer'Image (Jteration));
                 exit;
@@ -76,8 +69,7 @@ begin
         end loop;
     end loop;
 
-    Close (Log_File);
-    Put_Line ("[V] 10 mensagens enviadas e recebidas com sucesso!");
+    Put_Line ("[V] mensagens enviadas e recebidas com sucesso!");
 
     -- 5. Collect statistics and display summary
     Stats := Comm.Statistics;
