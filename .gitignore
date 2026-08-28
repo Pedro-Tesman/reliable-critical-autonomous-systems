@@ -42,7 +42,7 @@ config/
 build/
 Build/
 build-*/
-
+.venv/
 # Temporary files
 *.tmp
 *.log
