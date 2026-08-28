@@ -1,6 +1,5 @@
 with relib.protocol; use relib.protocol;
 with relib.message;  use relib.message;
-with relib.ethernet;
 
 package relib.communicator is
 
@@ -23,9 +22,12 @@ package relib.communicator is
 	 Msg  : out relib.message.Message;
 	 From : out relib.protocol.Address) return Boolean;
 
+    subtype Statistics_Type is relib.protocol.Statistics_Type;
+    subtype Statistics_Snapshot is relib.protocol.Statistics_Snapshot;
+
    --  returns net stats snapshots collected by the NIC
    --  average latency must be computed automatically at the end of the sequence
-	function Statistics (Self : in out Communicator) return relib.ethernet.Statistics_Snapshot;
+	function Statistics (Self : in out Communicator) return relib.protocol.Statistics_Snapshot;
 
 private
 

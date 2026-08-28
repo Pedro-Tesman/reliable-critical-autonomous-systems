@@ -2,6 +2,32 @@ with Interfaces.C; use Interfaces.C;
 with relib.ethernet; use relib.ethernet;
 
 package body relib.nic is
+    package body stats is
+        protected body Statistics is
+
+            procedure On_Tx (Bytes : in Natural) is
+            begin
+                Tx_Packets := Tx_Packets + 1;
+                Tx_Bytes   := Tx_Bytes + Unsigned_64 (Bytes);
+            end On_Tx;
+
+            procedure On_Rx (Bytes : in Natural) is
+            begin
+                Rx_Packets := Rx_Packets + 1;
+                Rx_Bytes   := Rx_Bytes + Unsigned_64 (Bytes);
+            end On_Rx;
+
+            function Get_Snapshot return Statistics_Snapshot is
+            begin
+                return (Tx_Packets => Tx_Packets,
+                    Tx_Bytes   => Tx_Bytes,
+                    Rx_Packets => Rx_Packets,
+                    Rx_Bytes   => Rx_Bytes);
+            end Get_Snapshot;
+
+        end Statistics;
+    end stats;
+
     Header_Size : constant := 14;
 
     procedure init (self : in out NIC) is
@@ -179,7 +205,7 @@ package body relib.nic is
         end loop;
     end Receive_Data_Task;
 
-    function Statistics (self : in out NIC) return ethernet.Statistics_Snapshot is
+    function Statistics (self : in out NIC) return Statistics_Snapshot is
     begin
         return self.Stats.Get_Snapshot;
     end Statistics;

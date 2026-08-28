@@ -30,7 +30,7 @@ procedure Main is
     T_End   : Time;
     RTT_Us  : Integer;
 
-    Stats : relib.ethernet.Statistics_Snapshot;
+    Stats : relib.communicator.Statistics_Snapshot;
     VM_ID : Integer := 1;
 
     -- Static in-memory log buffer (no I/O syscalls during test)

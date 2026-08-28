@@ -125,7 +125,7 @@ procedure Free_NIC is new Ada.Unchecked_Deallocation
         end if;
     end Update;
 
-    function Statistics (Self : in out Protocol) return relib.ethernet.Statistics_Snapshot is
+    function Statistics (Self : in out Protocol) return Statistics_Snapshot is
     begin
         if Self.Nic = null then
             return (others => 0);

@@ -2,7 +2,6 @@ with obslib;
 with obslib.observer;
 with obslib.observed;
 with relib.nic; use relib.nic;
-with relib.ethernet;
 with System.Storage_Elements; use System.Storage_Elements;
 
 package relib.protocol is
@@ -65,8 +64,11 @@ package relib.protocol is
     procedure Attach (Obs : Observer_Access; Addr : Address);
     procedure Detach (Obs : Observer_Access; Addr : Address);
 
+    subtype Statistics_Type is nic.Statistics_Type;
+    subtype Statistics_Snapshot is nic.Statistics_Snapshot;
+
     -- returns network stats snapshots collected by the NIC
-    function Statistics (Self : in out Protocol) return relib.ethernet.Statistics_Snapshot;
+    function Statistics (Self : in out Protocol) return Statistics_Snapshot;
 
 private
 

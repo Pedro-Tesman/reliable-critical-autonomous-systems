@@ -5,8 +5,37 @@ with obslib.observer;
 with relib.engine; use relib.engine;
 with System.Storage_Elements; use System.Storage_Elements;
 with relib.ethernet;
+with Interfaces; use Interfaces;
 
 package relib.nic is
+    package stats is
+        type Statistics_Snapshot is record
+            Tx_Packets : Unsigned_64 := 0;
+            Tx_Bytes   : Unsigned_64 := 0;
+            Rx_Packets : Unsigned_64 := 0;
+            Rx_Bytes   : Unsigned_64 := 0;
+        end record;
+
+        protected type Statistics is
+            --  Records a transmission event with 'Bytes' bytes sent.
+            procedure On_Tx (Bytes : in Natural);
+
+            --  Records a reception event with 'Bytes' bytes received.
+            procedure On_Rx (Bytes : in Natural);
+
+            --  Returns an atomic and consistent copy of all the counters.
+            function Get_Snapshot return Statistics_Snapshot;
+        private
+            Tx_Packets : Unsigned_64 := 0;
+            Tx_Bytes   : Unsigned_64 := 0;
+            Rx_Packets : Unsigned_64 := 0;
+            Rx_Bytes   : Unsigned_64 := 0;
+        end Statistics;
+    end stats;
+
+    subtype Statistics_Type is relib.nic.stats.Statistics;
+    subtype Statistics_Snapshot is relib.nic.stats.Statistics_Snapshot;
+
     subtype Address is ethernet.Address;
     subtype ProtocolNumber is ethernet.Protocol;
     type Frame is new System.Storage_Elements.Storage_Array (0 .. 63);
@@ -49,7 +78,7 @@ package relib.nic is
             buffer  : aliased FrameBuffer_Pool (1 .. Buffer_Size);
             eng     : E;
             Rx_Task : Receive_Data_Task;
-            Stats   : ethernet.Statistics;
+            Stats   : relib.nic.stats.Statistics;
         end record;
 
     procedure init (self : in out NIC);
@@ -66,6 +95,6 @@ package relib.nic is
 
     function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access;
 
-    function Statistics (self : in out NIC) return ethernet.Statistics_Snapshot;
+    function Statistics (self : in out NIC) return Statistics_Snapshot;
 
 end relib.nic;
