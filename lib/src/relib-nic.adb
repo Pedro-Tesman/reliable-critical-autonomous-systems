@@ -17,6 +17,15 @@ package body relib.nic is
         self.Rx_Task.Start (self'Unchecked_Access);
     end init;
 
+    procedure Free_Buffer (B : in out FrameBuffer_Access) is
+    begin
+        if B /= null then
+            B.In_Use := False;
+            B.Size   := 0;
+            B        := null;
+        end if;
+    end Free_Buffer;
+
     function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer is
     begin
         return self.eng.send (dst, prot, data);
@@ -89,7 +98,7 @@ package body relib.nic is
     procedure free (self : in out NIC; buf : in out FrameBuffer_Access) is
         pragma Unreferenced (self);
     begin
-        ethernet.Free_Buffer (buf);
+        Free_Buffer (buf);
     end free;
 
     function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is

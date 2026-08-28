@@ -12,6 +12,7 @@ package relib.protocol is
 
     PROTO : constant ProtocolNumber := 16#6767#;
 
+    subtype FrameBuffer_Access is NIC.FrameBuffer_Access;
     type Address is record
         Paddr    : relib.nic.Address;
         Port_Num : Port;
@@ -25,7 +26,8 @@ package relib.protocol is
     package Proto_Obslib is new obslib
       (D         => FrameBuffer_Access,
        C         => Port,
-       Free_Data => ethernet.Free_Buffer);
+       Free_Data => NIC.Free_Buffer);
+
     package Proto_Observer is new Proto_Obslib.Observer;
     package Proto_Observed is new Proto_Obslib.Observed (Observer_Pkg => Proto_Observer);
 

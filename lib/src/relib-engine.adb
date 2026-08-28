@@ -112,27 +112,27 @@ package body relib.engine is
 							dest_addr => self.addr'Address,
 							addrlen   => self.addr'Size / 8);
 
-		return Integer (s);
+        return Integer (s);
 	end send;
 
 	function wait_for_packet (self : in out E; timeout : int := -1) return Boolean is
 		events : array (1 .. 1) of aliased epoll_event;
-		nfds   : int;
+        nfds   : int;
 		fd     : int;
 		val    : aliased Unsigned_64;
 	begin
-		if not self.running then
+        if not self.running then
 			return False;
-		end if;
+        end if;
 
-		nfds := epoll_wait (self.epoll_fd, events'Address, 1, timeout);
-		if nfds <= 0 then
-			return False;
-		end if;
+        nfds := epoll_wait (self.epoll_fd, events'Address, 1, timeout);
+        if nfds <= 0 then
+            return False;
+        end if;
 
-		fd := events (1).fd;
+        fd := events (1).fd;
 
-		if fd = self.event_fd then
+        if fd = self.event_fd then
 			if read (self.event_fd, val'Address, 8) = 8 then
 				self.running := False;
 			end if;

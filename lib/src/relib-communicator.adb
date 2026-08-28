@@ -42,7 +42,7 @@ package body relib.communicator is
 	 Msg  : out relib.message.Message;
 	 From : out relib.protocol.Address) return Boolean
 	is
-		Buf  : FrameBuffer_Access;
+		Buf  : Protocol.FrameBuffer_Access;
 		Size : Integer;
 	begin
 		if Self.Channel = null then

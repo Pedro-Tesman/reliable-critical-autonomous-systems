@@ -9,18 +9,26 @@ with relib.ethernet;
 package relib.nic is
     subtype Address is ethernet.Address;
     subtype ProtocolNumber is ethernet.Protocol;
+    type Frame is new System.Storage_Elements.Storage_Array (0 .. 63);
 
-    subtype FrameBuffer is ethernet.FrameBuffer;
+    type FrameBuffer is record
+        Data   : Frame;
+        In_Use : Boolean := False;
+        Size   : Natural := 0;
+        Owner  : Natural := 0;
+    end record;
 
-    subtype FrameBuffer_Access is ethernet.FrameBuffer_Access;
-    subtype FrameBuffer_Pool   is ethernet.FrameBuffer_Pool;
+    type FrameBuffer_Pool is array (Positive range <>) of aliased FrameBuffer;
 
-    function "=" (Left, Right : FrameBuffer_Access) return Boolean renames ethernet."=";
+    type FrameBuffer_Access is access all FrameBuffer;
+
+    procedure Free_Buffer (B : in out FrameBuffer_Access);
 
     package NIC_Obslib is new obslib
       (D         => FrameBuffer_Access,
        C         => ProtocolNumber,
-       Free_Data => ethernet.Free_Buffer);
+       Free_Data => Free_Buffer);
+
     package NIC_Observer is new NIC_Obslib.Observer;
     package NIC_Observed is new NIC_Obslib.Observed (Observer_Pkg => NIC_Observer);
 
