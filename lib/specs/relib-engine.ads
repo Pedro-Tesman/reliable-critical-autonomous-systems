@@ -13,9 +13,9 @@ package relib.engine is
 		fd       : int;
 		addr     : sockaddr_ll;
 
-      epoll_fd : int := -1;
-      event_fd : int := -1;
-		running  : Boolean := True;
+        epoll_fd : int := -1;
+        event_fd : int := -1;
+        running  : Boolean := True;
 	end record; -- Just ethernet now
 
 	subtype E is Engine; -- Relabeling
