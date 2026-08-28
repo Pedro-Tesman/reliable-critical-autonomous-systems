@@ -20,7 +20,7 @@ if ! file "$APP" | grep -q 'statically linked'; then
     exit 1
 fi
 
-DISK_IMG="vm/disk/rootfs.img"
+DISK_IMG="../vm/disk/rootfs.img"
 if [[ ! -f "$DISK_IMG" ]]; then
     echo "Disk image $DISK_IMG not found" >&2
     exit 1
