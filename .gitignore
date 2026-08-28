@@ -59,3 +59,10 @@ vcpkg_installed/
 Testing/
 .cache/
 __pycache__/
+log/
+
+# ignore latency boxplot
+doc/latency_boxplot.png
+
+# ignore disk image release
+vm/disk/rootfs.img
