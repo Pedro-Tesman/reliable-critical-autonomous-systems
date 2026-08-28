@@ -34,7 +34,7 @@ install:
 plot-boxplot:
 	@echo "[PRES] Gerando gráficos com plot_latency.py..."
 	@python -m venv .venv
-	.venv/bin/pip install -r requirements.txt
+	.venv/bin/pip install -r scripts/requirements.txt
 	.venv/bin/python3 scripts/plot-latency.py
 
 clean:
