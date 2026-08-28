@@ -1,6 +1,6 @@
 # RELib — Comunicação em Sistemas Autônomos Críticos
 
-Trabalho da disciplina **INE5424 — Sistemas Operacionais II (2026/2)**, UFSC.
+Trabalho da disciplina **INE5424 - Sistemas Operacionais II (2026/2)**, UFSC.
 
 **Integrantes:**
 - Pedro Henrique Tesman
@@ -25,10 +25,10 @@ poderia ser feita tanto por `SIGIO`/sinais de tempo real quanto por `epoll`. Opt
 | Critério | `epoll` (Edge-Triggered) | Sinais (`SIGIO`/RT) |
 |---|---|---|
 | Overhead por pacote | 1 `epoll_wait` + `recv` em loop | `send_sig` + IRQ de agendamento + lock global (`siglock`) |
-| Escalabilidade (múltiplas NICs/sockets) | Boa — um `epoll_wait` cobre todos os fds | Ruim — sinais competem pelo mesmo `siglock` do processo |
-| Perda de eventos | Não perde — o evento fica na ready list do `epoll` | Pode perder se a fila de sinais estourar (`RLIMIT_SIGPENDING`) |
-| Código dentro do "handler" | Task Ada normal — pode alocar, chamar `Text_IO`, o que precisar | Extremamente restrito (contexto de sinal); reforça o problema que já tínhamos com `O_ASYNC`/`SIGIO` matando o processo por falta de handler |
-| Integração com múltiplas VMs/NICs simuladas no mesmo processo de teste | Direta — um fd por NIC no mesmo `epoll_wait` | Cada `SIGIO` chega pro processo todo, sem distinguir de qual fd veio sem trabalho extra |
+| Escalabilidade (múltiplas NICs/sockets) | Boa - um `epoll_wait` cobre todos os fds | Ruim - sinais competem pelo mesmo `siglock` do processo |
+| Perda de eventos | Não perde - o evento fica na ready list do `epoll` | Pode perder se a fila de sinais estourar (`RLIMIT_SIGPENDING`) |
+| Código dentro do "handler" | Task Ada normal - pode alocar, chamar `Text_IO`, o que precisar | Extremamente restrito (contexto de sinal); reforça o problema que já tínhamos com `O_ASYNC`/`SIGIO` matando o processo por falta de handler |
+| Integração com múltiplas VMs/NICs simuladas no mesmo processo de teste | Direta - um fd por NIC no mesmo `epoll_wait` | Cada `SIGIO` chega pro processo todo, sem distinguir de qual fd veio sem trabalho extra |
 
 Ou seja: `epoll` resolve com folga o requisito de "eventos de recepção de pacotes pelo kernel
 devem ser imediatamente propagados às camadas superiores... assíncrona, sem rendezvous", e o
@@ -52,7 +52,7 @@ observadores) sem preocupação de reentrância perigosa.
    (fechar a NIC), nunca para dados de rede — evita ter que matar a task à força.
 6. (Opcional, ainda não decidido se vale a pena aqui) `SO_BUSY_POLL` no socket e afinidade de
    CPU (`isolcpus` + `pthread_setaffinity_np`/binding equivalente) para reduzir a latência de
-   despertar em cenários de baixíssima latência — like-for-like com o que a Etapa de avaliação
+   despertar em cenários de baixíssima latência - like-for-like com o que a Etapa de avaliação
    de desempenho vai medir, mas ainda não aplicado.
 
 ### Por que Ada, e não C++?
@@ -140,7 +140,6 @@ executado manualmente com `gnatmake -gnat2012 main.adb && sudo ./main` (precisa 
   por ser mais robusto e não ter as restrições de um handler de sinal. Ainda falta: socket em
   `O_NONBLOCK`, a task de recepção em si, e a ponte `epoll` → `NIC.Notify`.
 - ⏳ Medição automática de latência média (exigida no `make`) ainda não implementada.
-- ⏳ Etapa 2 (Engine via memória compartilhada / IPC System V) ainda não iniciada.
 
 ## Referências
 
