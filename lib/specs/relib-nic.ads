@@ -4,7 +4,6 @@ with obslib.observed;
 with obslib.observer;
 with relib.engine; use relib.engine;
 with System.Storage_Elements; use System.Storage_Elements;
-with relib.ethernet;
 with Interfaces; use Interfaces;
 
 package relib.nic is
