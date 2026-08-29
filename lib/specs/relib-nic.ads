@@ -2,7 +2,7 @@ with System;
 with obslib;
 with obslib.observed;
 with obslib.observer;
-with relib.engine; use relib.engine;
+with relib.engine.NetEngine; use relib.engine.NetEngine;
 with System.Storage_Elements; use System.Storage_Elements;
 with Interfaces; use Interfaces;
 
@@ -80,7 +80,7 @@ package relib.nic is
         limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
             addr    : Address;
             buffer  : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-            eng     : engine.Engine;
+            eng     : NetEngine;
             Rx_Task : Receive_Data_Task;
             Stats   : relib.nic.stats.Statistics;
         end record;
