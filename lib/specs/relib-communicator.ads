@@ -3,25 +3,26 @@ with relib.message;  use relib.message;
 
 package relib.communicator is
 
-	-- Ammount of messages until start discarding
-	Default_Capacity : constant Positive := 32;
+    -- Comunicator
+	Default_Capacity : constant Positive := 32;	-- Ammount of messages until start discarding
 
 	type Communicator is
-	  new relib.protocol.Proto_Observer.Concurrent_Observer (Default_Capacity) with private;
+      new relib.protocol.Proto_Observer.Concurrent_Observer (Default_Capacity)
+    with private;
 
-	procedure Init
-	  (Self : in out Communicator;
-	 Addr : relib.protocol.Address);
+	procedure Init (Self : in out Communicator; Addr : relib.protocol.Address);
 
 	procedure Close (Self : in out Communicator);
 
-	function Send (Self : in out Communicator; Msg : relib.message.Message) return Boolean;
+    function Send (Self : in out Communicator;
+                   Msg : relib.message.Message) return Boolean;
 
 	function Receive
 	  (Self : in out Communicator;
 	 Msg  : out relib.message.Message;
 	 From : out relib.protocol.Address) return Boolean;
 
+    -- type herritage
     subtype Statistics_Type is relib.protocol.Statistics_Type;
     subtype Statistics_Snapshot is relib.protocol.Statistics_Snapshot;
 

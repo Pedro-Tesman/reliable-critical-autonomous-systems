@@ -2,7 +2,7 @@ with Interfaces; use Interfaces;
 
 package body relib.engine is
 
-	procedure open (self : in out E) is
+	procedure open (self : in out Engine) is
 		ifr   : ifreq;
 		ret   : int;
 		flags : int;
@@ -82,7 +82,17 @@ package body relib.engine is
 
     end open;
 
-    function send (self : in out E; to : in MAC; prot : in ethernet.Protocol; data : in Storage_Array) return Integer is
+    procedure stop (self : in out Engine) is
+        val : aliased Unsigned_64 := 1;
+    begin
+        if self.event_fd /= -1 then
+            if write (self.event_fd, val'Address, 8) = 8 then
+                null;
+            end if;
+        end if;
+    end stop;
+
+    function send (self : in out Engine; to : in MAC; prot : in ethernet.Protocol; data : in Storage_Array) return Integer is
 		Frame : Storage_Array (0 .. 13 + data'Length);
 		s     : int;
 	begin
@@ -115,7 +125,7 @@ package body relib.engine is
         return Integer (s);
 	end send;
 
-	function wait_for_packet (self : in out E; timeout : int := -1) return Boolean is
+	function wait_for_packet (self : in out Engine; timeout : int := -1) return Boolean is
 		events : array (1 .. 1) of aliased epoll_event;
         nfds   : int;
 		fd     : int;
@@ -144,17 +154,7 @@ package body relib.engine is
 		end if;
 	end wait_for_packet;
 
-    procedure stop (self : in out E) is
-        val : aliased Unsigned_64 := 1;
-    begin
-        if self.event_fd /= -1 then
-            if write (self.event_fd, val'Address, 8) = 8 then
-                null;
-            end if;
-        end if;
-    end stop;
-
-    function recv (self : in out E; from : out MAC; prot : out ethernet.Protocol; data : out Storage_Array) return Integer is
+    function recv (self : in out Engine; from : out MAC; prot : out ethernet.Protocol; data : out Storage_Array) return Integer is
         s : int;
     begin
         s := recvfrom (self.fd, data'Address, data'Length, 0, System.Null_Address, System.Null_Address);

@@ -28,6 +28,7 @@ package body relib.nic is
         end Statistics;
     end stats;
 
+    -- TODO put this shit unically in another place
     Header_Size : constant := 14;
 
     procedure init (self : in out NIC) is

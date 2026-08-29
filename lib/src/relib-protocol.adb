@@ -6,7 +6,7 @@ package body relib.protocol is
     -- package global, 'flavour' static
     Shared_Observed : Proto_Observed.Conditionally_Data_Observed (Max_Observers);
 
-procedure Free_NIC is new Ada.Unchecked_Deallocation
+    procedure Free_NIC is new Ada.Unchecked_Deallocation
       (Object => NIC_Device,
        Name   => NIC_Device_Access);
 

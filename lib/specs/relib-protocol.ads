@@ -5,13 +5,15 @@ with relib.nic; use relib.nic;
 with System.Storage_Elements; use System.Storage_Elements;
 
 package relib.protocol is
+    -- Type herritage
+    subtype FrameBuffer_Access is NIC.FrameBuffer_Access;
 
+    -- Ports/Address (TODO, and to find a better place to them)
     type Port is range 0 .. 65_535;
     for Port'Size use 16;
 
     PROTO : constant ProtocolNumber := 16#6767#;
 
-    subtype FrameBuffer_Access is NIC.FrameBuffer_Access;
     type Address is record
         Paddr    : relib.nic.Address;
         Port_Num : Port;
@@ -22,6 +24,12 @@ package relib.protocol is
 
     function Is_Null (A : Address) return Boolean is (A = No_Address);
 
+    Header_Size     : constant := 0;
+    Eth_Header_Size : constant := 14;
+
+    MTU : constant Positive := 50 - Header_Size;
+
+    -- Observing
     package Proto_Obslib is new obslib
       (D         => FrameBuffer_Access,
        C         => Port,
@@ -33,21 +41,16 @@ package relib.protocol is
     subtype Observer        is Proto_Observer.Conditional_Data_Observer;
     subtype Observer_Access is Proto_Observer.Conditional_Data_Observer_Access;
 
-    Header_Size     : constant := 0;
-    Eth_Header_Size : constant := 14;
-
-    MTU : constant Positive := 50 - Header_Size;
-
     Default_Max_Observers : constant Positive := 8;
     Default_Buffer_Size   : constant Positive := 128;
 
     Max_Observers : constant Positive := Default_Max_Observers;
 
+    -- Protocol
     type Protocol is limited new relib.nic.Observer with private;
 
-    -- removed parameter NIC: initializes and allocates internally
+    -- TODO to constructize/destructize
     procedure Init (Self : in out Protocol);
-
     procedure Close (Self : in out Protocol);
 
     function Send
@@ -67,17 +70,14 @@ package relib.protocol is
     subtype Statistics_Type is nic.Statistics_Type;
     subtype Statistics_Snapshot is nic.Statistics_Snapshot;
 
-    -- returns network stats snapshots collected by the NIC
     function Statistics (Self : in out Protocol) return Statistics_Snapshot;
 
 private
 
-    -- 1. creates a subtype with fixed discriminants
     subtype NIC_Device is relib.nic.NIC
       (Max_Observers => Default_Max_Observers,
        Buffer_Size   => Default_Buffer_Size);
 
-    -- 2. defines the access to this subtype
     type NIC_Device_Access is access all NIC_Device;
 	overriding procedure Update
       (Self      : in out Protocol;

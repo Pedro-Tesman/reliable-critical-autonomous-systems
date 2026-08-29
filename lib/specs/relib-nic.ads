@@ -8,6 +8,11 @@ with relib.ethernet;
 with Interfaces; use Interfaces;
 
 package relib.nic is
+    -- type 'herritage'
+    subtype Address is engine.MAC;
+    subtype ProtocolNumber is engine.EthProtocol;
+
+    -- Statistics
     package stats is
         type Statistics_Snapshot is record
             Tx_Packets : Unsigned_64 := 0;
@@ -36,8 +41,7 @@ package relib.nic is
     subtype Statistics_Type is relib.nic.stats.Statistics;
     subtype Statistics_Snapshot is relib.nic.stats.Statistics_Snapshot;
 
-    subtype Address is ethernet.Address;
-    subtype ProtocolNumber is ethernet.Protocol;
+    -- FrameBuffers
     type Frame is new System.Storage_Elements.Storage_Array (0 .. 63);
 
     type FrameBuffer is record
@@ -48,11 +52,11 @@ package relib.nic is
     end record;
 
     type FrameBuffer_Pool is array (Positive range <>) of aliased FrameBuffer;
-
     type FrameBuffer_Access is access all FrameBuffer;
 
     procedure Free_Buffer (B : in out FrameBuffer_Access);
 
+    -- Observation
     package NIC_Obslib is new obslib
       (D         => FrameBuffer_Access,
        C         => ProtocolNumber,
@@ -65,6 +69,7 @@ package relib.nic is
     subtype Observer_Access is NIC_Observer.Conditional_Data_Observer_Access;
     subtype Observed is NIC_Observed.Conditionally_Data_Observed;
 
+    -- NIC
     type NIC;
     type NIC_Access is access all NIC;
 
@@ -76,20 +81,19 @@ package relib.nic is
         limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
             addr    : Address;
             buffer  : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-            eng     : E;
+            eng     : engine.Engine;
             Rx_Task : Receive_Data_Task;
             Stats   : relib.nic.stats.Statistics;
         end record;
 
     procedure init (self : in out NIC);
+    -- TODO close/terminate
 
     function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer;
     function receive (self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer;
 
     function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access;
     function send (self : in out NIC; buf : FrameBuffer_Access) return Integer;
-    -- the two below doesn't use 'self' inside the body
-    -- but we are required to put it in the spec
     procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
     function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
 
