@@ -54,13 +54,17 @@ package body relib.nic is
     end Free_Buffer;
 
     function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer is
+        code : Integer;
     begin
-        return self.eng.send (dst, prot, data);
+        self.eng.send (dst, prot, data, code);
+        return code;
     end send;
 
     function receive (self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer is
+        code : Integer;
     begin
-        return self.eng.recv (src, prot, data);
+        self.eng.recv (src, prot, data, code);
+        return code;
     end receive;
 
     function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access is
@@ -112,7 +116,7 @@ package body relib.nic is
             Payload (I) := buf.Data (Storage_Offset (Header_Size) + I);
         end loop;
 
-        Result := self.eng.send (Dst, Prot, Payload);
+        self.eng.send (Dst, Prot, Payload, Result);
 
         --  Records the transmission only if the send was successful
         if Result > 0 then
@@ -170,13 +174,15 @@ package body relib.nic is
     task body Receive_Data_Task is
         Owner : NIC_Access := null;
         MAX_FRAME : constant := 2048;
+        isUp : Boolean;
     begin
         accept Start (Ow : NIC_Access) do
             Owner := Ow;
         end Start;
 
         loop
-            if not Owner.eng.wait_for_packet (-1) then
+            Owner.eng.wait_for_packet (-1, isUp);
+            if not isUp then
                 exit;
             end if;
 
@@ -188,7 +194,7 @@ package body relib.nic is
                     len  : Integer;
                     buf  : FrameBuffer_Access;
                 begin
-                    len := Owner.eng.recv (src, prot, data);
+                    Owner.eng.recv (src, prot, data, len);
                     exit when len <= 0;
                     if src /= Owner.addr then
                         buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));

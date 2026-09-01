@@ -14,7 +14,7 @@ package body relib.engine.NetEngine is
             return;
         end if;
 
-        -- get interface (lo)
+        -- get interface
         ifr.ifr_name (1 .. 5) := Interfaces.C.To_C ("eth0");
         ret := ioctl (self.fd, RawSockets.SIOCGIFINDEX, ifr'Address);
         if ret < 0 then
@@ -91,7 +91,7 @@ package body relib.engine.NetEngine is
         end if;
     end stop;
 
-    overriding function send (self : in out NetEngine; to : in MAC; prot : in ethernet.Protocol; data : in Storage_Array) return Integer is
+    overriding procedure send (self : in out NetEngine; to : in MAC; prot : EthProtocol; data : in Storage_Array; code : out Integer) is
         Frame : Storage_Array (0 .. 13 + data'Length);
         s     : int;
     begin
@@ -121,22 +121,22 @@ package body relib.engine.NetEngine is
                      dest_addr => self.addr'Address,
                      addrlen   => self.addr'Size / 8);
 
-        return Integer (s);
+        code := Integer (s);
     end send;
 
-    overriding function wait_for_packet (self : in out NetEngine; timeout : int := -1) return Boolean is
+    overriding procedure wait_for_packet (self : in out NetEngine; timeout : int := -1; isUp : out Boolean) is
         events : array (1 .. 1) of aliased epoll_event;
         nfds   : int;
         fd     : int;
         val    : aliased Unsigned_64;
     begin
         if not self.running then
-            return False;
+            isUp := False;
         end if;
 
         nfds := epoll_wait (self.epoll_fd, events'Address, 1, timeout);
         if nfds <= 0 then
-            return False;
+            isUp := False;
         end if;
 
         fd := events (1).fd;
@@ -145,25 +145,22 @@ package body relib.engine.NetEngine is
             if read (self.event_fd, val'Address, 8) = 8 then
                 self.running := False;
             end if;
-            return False;
+            isUp := False;
         elsif fd = self.fd then
-            return True;
+            isUp := True;
         else
-            return False;
+            isUp := False;
         end if;
     end wait_for_packet;
 
-    overriding function recv (self : in out NetEngine; from : out MAC; prot : out ethernet.Protocol; data : out Storage_Array) return Integer is
-        s : int;
+    overriding procedure recv (self : in out NetEngine; from : out MAC; prot : out EthProtocol; data : out Storage_Array; code : out Integer) is
     begin
-        s := recvfrom (self.fd, data'Address, data'Length, 0, System.Null_Address, System.Null_Address);
+        code := Integer (recvfrom (self.fd, data'Address, data'Length, 0, System.Null_Address, System.Null_Address));
 
         for I in Storage_Offset (0) .. Storage_Offset (5) loop
             from (I) := data (I + 6);
         end loop;
 
         prot := ethernet.Protocol (Natural (data (12)) * 256 + Natural (data (13)));
-
-        return Integer (s);
     end recv;
 end relib.engine.NetEngine;

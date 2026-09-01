@@ -3,7 +3,7 @@ with Interfaces.C; use Interfaces.C;
 with System; use System;
 with relib.ethernet;
 
-package relib.engine is
+package relib.engine with SPARK_Mode => On is
 
     subtype MAC is ethernet.Address;
     subtype EthProtocol is ethernet.Protocol;
@@ -12,11 +12,13 @@ package relib.engine is
         null;
     end record;
 
-    procedure open (self : in out Engine) is abstract;
-    procedure stop (self : in out Engine) is abstract;
+    procedure open (self : in out Engine) is abstract
+      with Depends => (Self => Self);
+    procedure stop (self : in out Engine) is abstract
+      with Depends => (Self => Self);
 
-    function send (self : in out Engine; to : in MAC; prot : EthProtocol; data : in Storage_Array) return Integer is abstract;
-    function wait_for_packet (self : in out Engine; timeout : int := -1) return Boolean is abstract;
-    function recv (self : in out Engine; from : out MAC; prot : out EthProtocol; data : out Storage_Array) return Integer is abstract;
+    procedure send (self : in out Engine; to : in MAC; prot : EthProtocol; data : in Storage_Array; code : out Integer) is abstract;
+    procedure wait_for_packet (self : in out Engine; timeout : int := -1; isUp : out Boolean) is abstract;
+    procedure recv (self : in out Engine; from : out MAC; prot : out EthProtocol; data : out Storage_Array; code : out Integer) is abstract;
 
 end relib.engine;
