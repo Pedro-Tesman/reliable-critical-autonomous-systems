@@ -26,7 +26,7 @@ build:
 	@echo "[SETUP] :: Setting up Ada environment..."
 	@mkdir -p build/bin build/obj
 	@echo "[SETUP] :: Building program..."
-	@gprbuild -P main.gpr
+	@gprbuild -P vm/src/t1/main.gpr
 
 install:
 	./scripts/install-app.sh build/bin/main

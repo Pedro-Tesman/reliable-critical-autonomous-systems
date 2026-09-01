@@ -1,22 +1,25 @@
-project Main is
+library project relib is
+
     for Source_Dirs use ("lib/src", "lib/specs");
-    for Object_Dir use "build/obj";
-    for Exec_Dir use "build/bin";
-    for Main use ("main.adb");
+    for Object_Dir use "build/lib/obj";
+    for Library_Name use "relib";
+    for Library_Kind use "static";   -- dynamic?
+    for Library_Dir use "build/lib";
 
     package Compiler is
-        for Switches ("Ada") use (
+       for Default_Switches ("Ada") use (
+            "-g",
             "-O2",
             "-gnata",
             "-gnatwa",  -- equivalente ao -Wall
             "-gnatw.a", -- equivalente ao -Wextra
             "-gnatwe",  -- equivalente ao -Werror
             "-gnatyt",  -- exige formatação padrão GNAT
-            "-gnaty4",   -- tab de 4 espaços
-	    "-static"
+            "-gnaty4",  -- tab de 4 espaços
+	    "-gnatwae"  -- spark
         );
     end Compiler;
-
+   
     package Binder is
         for Switches ("Ada") use ("-static");
     end Binder;
@@ -24,4 +27,5 @@ project Main is
     package Linker is
         for Switches ("Ada") use ("-static");
     end Linker;
-end Main;
+
+end relib;
