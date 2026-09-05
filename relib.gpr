@@ -23,9 +23,4 @@ library project relib is
     package Binder is
         for Switches ("Ada") use ("-static");
     end Binder;
-
-    package Linker is
-        for Switches ("Ada") use ("-static");
-    end Linker;
-
 end relib;
