@@ -78,11 +78,12 @@ package relib.nic is
 
     type NIC (Max_Observers : Positive; Buffer_Size : Positive) is
         limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
-            addr    : Address;
-            buffer  : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-            eng     : NetEngine;
-            Rx_Task : Receive_Data_Task;
-            Stats   : relib.nic.stats.Statistics;
+            addr         : Address;
+            buffer       : aliased FrameBuffer_Pool (1 .. Buffer_Size);
+            eng          : NetEngine;
+            Rx_Task      : Receive_Data_Task;
+            Stats        : relib.nic.stats.Statistics;
+            Drain_Socket : Boolean := True;
         end record;
 
     procedure init (self : in out NIC);

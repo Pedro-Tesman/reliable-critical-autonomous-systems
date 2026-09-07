@@ -10,7 +10,10 @@ package relib.communicator is
       new relib.protocol.Proto_Observer.Concurrent_Observer (Default_Capacity)
     with private;
 
-	procedure Init (Self : in out Communicator; Addr : relib.protocol.Address);
+	procedure Init
+      (Self  : in out Communicator;
+       Addr  : relib.protocol.Address;
+       Drain : Boolean := True);
 
 	procedure Close (Self : in out Communicator);
 

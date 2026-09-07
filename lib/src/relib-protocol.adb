@@ -10,7 +10,7 @@ package body relib.protocol is
       (Object => NIC_Device,
        Name   => NIC_Device_Access);
 
-    procedure Init (Self : in out Protocol) is
+    procedure Init (Self : in out Protocol; Drain : Boolean := True) is
     begin
         -- 1. Allocates its own NIC using the constrained subtype
         Self.Nic := new NIC_Device;
@@ -18,7 +18,10 @@ package body relib.protocol is
         -- 2. Initializes the raw hardware/socket of the NIC
         Self.Nic.Init;
 
-        -- 3. Registers the protocol itself as an Observer of the NIC
+        -- 3. Set socket drainage mode BEFORE the Rx task starts processing
+        Self.Nic.Drain_Socket := Drain;
+
+        -- 4. Registers the protocol itself as an Observer of the NIC
         Self.Nic.Attach (Self'Unchecked_Access, PROTO);
     end Init;
 

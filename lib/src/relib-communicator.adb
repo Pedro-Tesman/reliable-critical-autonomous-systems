@@ -7,12 +7,13 @@ package body relib.communicator is
 		 Name   => Protocol_Access);
 
 	procedure Init
-      (Self : in out Communicator;
-		 Addr : relib.protocol.Address)
+      (Self  : in out Communicator;
+       Addr  : relib.protocol.Address;
+       Drain : Boolean := True)
     is
 	begin
 		Self.Channel := new relib.protocol.Protocol;
-		Self.Channel.Init;
+		Self.Channel.Init (Drain);
 		Self.Addr    := Addr;
 		relib.protocol.Attach (Self'Unchecked_Access, Addr);
 	end Init;

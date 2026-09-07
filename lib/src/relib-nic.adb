@@ -207,6 +207,9 @@ package body relib.nic is
                             end if;
                         end if;
                     end if;
+                    --  Bug demonstration: exit after the first packet so that
+                    --  remaining packets in the kernel buffer are never read.
+                    exit when not Owner.Drain_Socket;
                 end;
             end loop;
         end loop;
