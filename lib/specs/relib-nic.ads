@@ -83,7 +83,6 @@ package relib.nic is
             eng          : NetEngine;
             Rx_Task      : Receive_Data_Task;
             Stats        : relib.nic.stats.Statistics;
-            Drain_Socket : Boolean := True;
         end record;
 
     procedure init (self : in out NIC);

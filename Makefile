@@ -2,47 +2,18 @@ VM_WAIT     := 15   # segundos aguardando boot + execução de cada fase
 LOGS_DIR    := logs
 DOC_DIR     := doc
 
-all: clean-logs \
-     build-nodrain install-nodrain run-nodrain \
-     build-drain   install-drain   run-drain   \
-     plot
+all: build clean-logs build install run plot
 
-# build
-build-nodrain:
-	@echo "[BUILD] :: Compilando no_drain (SEM drenagem de socket)..."
-	@mkdir -p build/bin build/obj_nodrain build/lib/obj
-	@gprbuild -P vm/src/t1/no_drain.gpr
-
-build-drain:
+# building and running tests
+build:
 	@echo "[BUILD] :: Compilando main (COM drenagem de socket)..."
 	@mkdir -p build/bin build/obj build/lib/obj
 	@gprbuild -P vm/src/t1/main.gpr
 
-# install
-install-nodrain:
-	@echo "[INSTALL] :: Instalando no_drain como /student/app no rootfs..."
-	@./scripts/install-app.sh build/bin/no_drain
-
-install-drain:
+install:
 	@echo "[INSTALL] :: Instalando main como /student/app no rootfs..."
 	@./scripts/install-app.sh build/bin/main
-
-# execucao das VMs
-run-nodrain:
-	@echo "###"
-	@echo "### TESTE SEM DRENAGEM DE SOCKET - BUG INTENCIONAL"
-	@echo "###"
-	-$(MAKE) stop-vms-silent
-	$(MAKE) up-vms-append NUM_VMS=3
-	@echo "[WAIT] :: Aguardando $(VM_WAIT)s (boot + execução)..."
-	@sleep $(VM_WAIT)
-	-$(MAKE) stop-vms-silent
-	@echo "[OK] :: Fase 1 concluída. Pacotes presos no buffer = sem pong."
-
-run-drain:
-	@echo "###"
-	@echo "### TESTE COM DRENAGEM DE SOCKET - CORRETO"
-	@echo "###"
+run:
 	-$(MAKE) stop-vms-silent
 	$(MAKE) up-vms-append
 	@echo "[WAIT] :: Aguardando $(VM_WAIT)s (boot + execução)..."
@@ -50,7 +21,6 @@ run-drain:
 	-$(MAKE) stop-vms-silent
 	@echo "[OK] :: Fase 2 concluída. Todos os pings respondidos."
 
-# subir VMs (modo append nos logs para acumular ambas as fases)
 NUM_VMS ?= 5
 up-vms-append:
 	mkdir -p $(LOGS_DIR)
@@ -65,7 +35,6 @@ up-vms-append:
 	  -chardev file,id=char0,path=$(LOGS_DIR)/vm_$$i.log,append=on -serial chardev:char0 ; \
 	done
 
-# up-vms original (sobrescreve logs - mantido por compatibilidade)
 up-vms:
 	mkdir -p $(LOGS_DIR)
 	for i in $$(seq 1 5); do \
@@ -94,7 +63,7 @@ stop-vms-silent:
 stop-vms:
 	killall qemu-system-x86_64
 
-# estatisticas
+# statistics
 plot: setup-venv plot-latency plot-tests
 
 setup-venv:
@@ -111,7 +80,7 @@ plot-tests:
 	@.venv/bin/python3 scripts/plot-tests.py \
 	  --logs-dir $(LOGS_DIR)
 
-# captura de pacotes
+# package-capture
 init-capture:
 	dumpcap -q -i any -f 'udp port 1234' -w $(LOGS_DIR)/fleet.pcapng &
 	CAPTURE_PID=$$!
@@ -119,7 +88,7 @@ init-capture:
 stop-capture:
 	kill -TERM $$CAPTURE_PID || kill -KILL $$CAPTURE_PID
 
-# limpeza
+# cleaning
 clean-logs:
 	@echo "[CLEAN] :: Removendo logs antigos..."
 	@rm -f $(LOGS_DIR)/vm_*.log
@@ -128,9 +97,9 @@ clean:
 	rm -rf build/*
 
 .PHONY: all \
-        build-nodrain build-drain \
-        install-nodrain install-drain \
-        run-nodrain run-drain \
+        build \
+        install \
+        run \
         up-vms up-vms-append up-vm \
         stop-vms stop-vms-silent \
         plot setup-venv plot-latency plot-tests \

@@ -12,8 +12,7 @@ package relib.communicator is
 
 	procedure Init
       (Self  : in out Communicator;
-       Addr  : relib.protocol.Address;
-       Drain : Boolean := True);
+       Addr  : relib.protocol.Address);
 
 	procedure Close (Self : in out Communicator);
 

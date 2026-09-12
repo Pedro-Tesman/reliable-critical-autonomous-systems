@@ -50,7 +50,7 @@ package relib.protocol is
     type Protocol is limited new relib.nic.Observer with private;
 
     -- TODO to constructize/destructize
-    procedure Init (Self : in out Protocol; Drain : Boolean := True);
+    procedure Init (Self : in out Protocol);
     procedure Close (Self : in out Protocol);
 
     function Send

@@ -8,12 +8,11 @@ package body relib.communicator is
 
 	procedure Init
       (Self  : in out Communicator;
-       Addr  : relib.protocol.Address;
-       Drain : Boolean := True)
+       Addr  : relib.protocol.Address)
     is
 	begin
 		Self.Channel := new relib.protocol.Protocol;
-		Self.Channel.Init (Drain);
+		Self.Channel.Init;
 		Self.Addr    := Addr;
 		relib.protocol.Attach (Self'Unchecked_Access, Addr);
 	end Init;
