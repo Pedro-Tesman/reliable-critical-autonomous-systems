@@ -6,20 +6,20 @@ all: build clean-logs build install run plot
 
 # building and running tests
 build:
-	@echo "[BUILD] :: Compilando main (COM drenagem de socket)..."
+	@echo "[BUILD] :: Compiling main..."
 	@mkdir -p build/bin build/obj build/lib/obj
 	@gprbuild -P vm/src/t1/main.gpr
 
 install:
-	@echo "[INSTALL] :: Instalando main como /student/app no rootfs..."
+	@echo "[INSTALL] :: Installing main as /student/app no rootfs..."
 	@./scripts/install-app.sh build/bin/main
 run:
 	-$(MAKE) stop-vms-silent
 	$(MAKE) up-vms-append
-	@echo "[WAIT] :: Aguardando $(VM_WAIT)s (boot + execução)..."
+	@echo "[WAIT] :: Waiting $(VM_WAIT)s (execution)..."
 	@sleep $(VM_WAIT)
 	-$(MAKE) stop-vms-silent
-	@echo "[OK] :: Fase 2 concluída. Todos os pings respondidos."
+	@echo "[OK] :: Finished"
 
 NUM_VMS ?= 5
 up-vms-append:
@@ -71,12 +71,12 @@ setup-venv:
 	@.venv/bin/pip install -q -r scripts/requirements.txt
 
 plot-latency:
-	@echo "[PLOT] :: Gerando boxplot de latência (Fase 2 — COM drenagem)..."
+	@echo "[PLOT] :: Generating boxplot"
 	@.venv/bin/python3 scripts/plot-latency.py \
 	  --logs-dir $(LOGS_DIR) --out-dir $(DOC_DIR)
 
 plot-tests:
-	@echo "[PLOT] :: Gerando gráfico comparativo drain vs. no-drain..."
+	@echo "[PLOT] :: Generating general boxplot"
 	@.venv/bin/python3 scripts/plot-tests.py \
 	  --logs-dir $(LOGS_DIR)
 

@@ -1,0 +1,2 @@
+tag,n,mean,trimmed_mean,median,stdev,variance,min,max,p25,p75,p95,p99
+default,50,50.080,33.800,9.000,82.467,6800.728,8.000,232.000,9.000,10.750,219.950,230.530
