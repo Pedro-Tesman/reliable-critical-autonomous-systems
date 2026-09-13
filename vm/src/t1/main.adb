@@ -201,7 +201,7 @@ begin
                             Append_Log
                                ("[<] Pong #" & Integer'Image (Iter)
                                 & " de " & MAC_To_String (Sender_Port.Paddr));
-                            Append_Log ("[DEBUG] ::" & Integer'Image (RTT_Us));
+                            Append_Log ("[DEBUG_MULTPING] ::" & Integer'Image (RTT_Us));
                         else
                             Append_Log
                                ("[-] Falha ao receber Pong #"
