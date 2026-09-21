@@ -1,10 +1,12 @@
-with RawSockets; use RawSockets;
+
 
 package relib.Engine.IPCEngine with SPARK_Mode => On is
     pragma Elaborate_Body;
 
-    npos  : constant := 256;
-    nproc : constant := 3;
+    npos      : constant := 256;   --  slots of the circular queue
+    nproc     : constant := 3;     --  processes sharing the medium
+    Frame_Max : constant := 1514;  --  biggest frame a slot can hold
+
     type Queue_array is array (1 .. nproc) of int;
     type Efd_array is array (1 .. nproc) of int;
     type IPCEngine is new Engine with record
@@ -12,14 +14,19 @@ package relib.Engine.IPCEngine with SPARK_Mode => On is
         dest_mac : MAC := (others => 0);
 
         epoll_fd : int := -1;
-        event_fd : int := -1;
+        event_fd : int := -1;   --  "new frame" bell, shared with the peers
+        stop_fd  : int := -1;   --  local only, wakes up wait_for_packet
 
-        shmem : System.Address;
-        semid : int;
-        shmid : int;
-        mqids : Queue_array;
-        efids : Efd_array;
-        running  : Boolean := True;
+        shmem : System.Address := System.Null_Address;
+        semid : int := -1;
+        shmid : int := -1;
+        mqids : Queue_array := (others => -1);
+        efids : Efd_array := (others => -1);
+
+        id      : int := 0;  --  1 .. nproc, claimed at open
+        pid     : int := 0;
+        r_seq   : Interfaces.Unsigned_64 := 0;  --  own read cursor
+        running : Boolean := True;
     end record;
 
     overriding procedure open (self : in out IPCEngine);

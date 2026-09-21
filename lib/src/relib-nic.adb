@@ -44,6 +44,11 @@ package body relib.nic is
         self.Rx_Task.Start (self'Unchecked_Access);
     end init;
 
+    procedure close (self : in out NIC) is
+    begin
+        self.eng.stop;
+    end close;
+
     procedure Free_Buffer (B : in out FrameBuffer_Access) is
     begin
         if B /= null then
@@ -139,7 +144,7 @@ package body relib.nic is
             return -1;
         end if;
 
-        if data'Length < Storage_Offset (buf.Size) then
+        if data'Length < Storage_Offset (buf.Size - Header_Size) then
             return -1;
         end if;
 
@@ -148,7 +153,7 @@ package body relib.nic is
             src (I) := buf.Data (6 + I);
         end loop;
 
-        for I in 0 .. buf.Size - 1 loop
+        for I in 0 .. buf.Size - Header_Size - 1 loop
             data (data'First + Storage_Offset (I)) := buf.Data (Storage_Offset (Header_Size + I));
         end loop;
 

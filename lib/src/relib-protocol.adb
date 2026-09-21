@@ -1,27 +1,30 @@
 --with relib.ethernet;
-with Ada.Unchecked_Deallocation;
 
 package body relib.protocol is
 
     -- package global, 'flavour' static
     Shared_Observed : Proto_Observed.Conditionally_Data_Observed (Max_Observers);
 
-    procedure Free_NIC is new Ada.Unchecked_Deallocation
-      (Object => NIC_Device,
-       Name   => NIC_Device_Access);
-
     procedure Init (Self : in out Protocol) is
     begin
         Self.Nic := new NIC_Device;
-        Self.Nic.Init;
+        --  Attach before Init: Init opens the engine, and the engine's open is
+        --  the rendezvous of every process.  Wiring the observers first makes
+        --  sure nobody is still unattached when the first frame flies.
         Self.Nic.Attach (Self'Unchecked_Access, PROTO);
+        Self.Nic.Init;
     end Init;
 
     procedure Close (Self : in out Protocol) is
     begin
         if Self.Nic /= null then
             Self.Nic.Detach (Self'Unchecked_Access, PROTO);
-            Free_NIC (Self.Nic);
+            --  Only stops it.  Deallocating a NIC whose Rx_Task has not
+            --  terminated yet raises Program_Error, and the task only winds
+            --  down after the engine is stopped, so the storage is left to the
+            --  end of the process on purpose.
+            Self.Nic.close;
+            Self.Nic := null;
         end if;
     end Close;
 
@@ -46,7 +49,15 @@ package body relib.protocol is
             Buf.Data (Storage_Offset (Eth_Header_Size + Header_Size) + (I - Payload'First)) := Payload (I);
         end loop;
 
-        return Self.Nic.send (Buf);
+        declare
+            Result : constant Integer := Self.Nic.send (Buf);
+        begin
+            --  the frame is already copied into the medium by the engine, so
+            --  the tx buffer goes back to the pool right away (otherwise every
+            --  send would burn a slot until the pool ran dry).
+            Self.Nic.free (Buf);
+            return Result;
+        end;
     end Send;
 
     function Receive

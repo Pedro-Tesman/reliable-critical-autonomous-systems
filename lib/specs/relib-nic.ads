@@ -2,7 +2,7 @@ with System;
 with obslib;
 with obslib.observed;
 with obslib.observer;
-with relib.engine.NetEngine; use relib.engine.NetEngine;
+with relib.engine.IPCEngine; use relib.engine.IPCEngine;
 with System.Storage_Elements; use System.Storage_Elements;
 with Interfaces; use Interfaces;
 
@@ -80,13 +80,13 @@ package relib.nic is
         limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
             addr         : Address;
             buffer       : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-            eng          : NetEngine;
+            eng          : IPCEngine;
             Rx_Task      : Receive_Data_Task;
             Stats        : relib.nic.stats.Statistics;
         end record;
 
     procedure init (self : in out NIC);
-    -- TODO close/terminate
+    procedure close (self : in out NIC);
 
     function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer;
     function receive (self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer;

@@ -130,13 +130,16 @@ package body relib.engine.NetEngine is
         fd     : int;
         val    : aliased Unsigned_64;
     begin
+        isUp := False;
         if not self.running then
-            isUp := False;
+            return;
         end if;
 
         nfds := epoll_wait (self.epoll_fd, events'Address, 1, timeout);
         if nfds <= 0 then
-            isUp := False;
+            --  timeout or error: events is still uninitialized here, reading
+            --  events (1).fd would be garbage.
+            return;
         end if;
 
         fd := events (1).fd;
@@ -148,19 +151,33 @@ package body relib.engine.NetEngine is
             isUp := False;
         elsif fd = self.fd then
             isUp := True;
-        else
-            isUp := False;
         end if;
     end wait_for_packet;
 
     overriding procedure recv (self : in out NetEngine; from : out MAC; prot : out EthProtocol; data : out Storage_Array; code : out Integer) is
+        raw : Natural;
     begin
+        from := (others => 0);
+        prot := EthProtocol'First;
+
         code := Integer (recvfrom (self.fd, data'Address, data'Length, 0, System.Null_Address, System.Null_Address));
 
+        --  nothing was read (EAGAIN on the non blocking socket) or the frame
+        --  is shorter than an ethernet header: data holds no header to parse.
+        if code < 14 then
+            return;
+        end if;
+
         for I in Storage_Offset (0) .. Storage_Offset (5) loop
-            from (I) := data (I + 6);
+            from (I) := data (data'First + I + 6);
         end loop;
 
-        prot := ethernet.Protocol (Natural (data (12)) * 256 + Natural (data (13)));
+        --  EthProtocol starts at 16#0600#: converting a smaller ethertype
+        --  (an 802.3 length field, or junk) would raise Constraint_Error.
+        raw := Natural (data (data'First + 12)) * 256
+               + Natural (data (data'First + 13));
+        if raw >= Natural (EthProtocol'First) then
+            prot := EthProtocol (raw);
+        end if;
     end recv;
 end relib.engine.NetEngine;
