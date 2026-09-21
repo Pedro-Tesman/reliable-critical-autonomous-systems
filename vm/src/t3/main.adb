@@ -48,6 +48,7 @@ procedure main is
     Off_To   : constant Storage_Offset := 2;
 
     Comm  : relib.communicator.Communicator;
+    My_Engine : aliased relib.engine.IPCEngine.IPCEngine;
     My_Id : Natural := 1;
 
     function Img (V : Integer) return String is
@@ -100,7 +101,8 @@ begin
     end loop;
 
     Comm.Init ((Paddr    => (others => 0),
-                Port_Num => 0));
+                Port_Num => 0),
+               My_Engine'Unchecked_Access);
 
     Put_Line (Tag & "no ar: pid=" & Img (Integer (getpid)));
 

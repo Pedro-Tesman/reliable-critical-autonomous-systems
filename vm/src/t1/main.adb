@@ -8,6 +8,7 @@ with System.Storage_Elements; use System.Storage_Elements;
 with relib.communicator; use relib.communicator;
 with relib.message;      use relib.message;
 with relib.protocol;
+with relib.engine.NetEngine;
 
 procedure Main is
 
@@ -19,6 +20,7 @@ procedure Main is
     Barrier_Marker : constant Storage_Element := 16#AA#;
 
     Comm        : relib.communicator.Communicator;
+    My_Engine   : aliased relib.engine.NetEngine.NetEngine;
     My_Port     : constant relib.protocol.Address :=
        (Paddr => (others => 0), Port_Num => 0);
     Sender_Port : relib.protocol.Address;
@@ -143,7 +145,7 @@ begin
     Put_Line ("===  TEST 1 (5 VMs, multiple pings)  ===");
     Put_Line ("========================================");
 
-    Comm.Init (Addr => My_Port);
+    Comm.Init (Addr => My_Port, Eng => My_Engine'Unchecked_Access);
 
     Put_Line ("[INIT] :: Aguardando barreira de sincronizacao (all-to-all)...");
     Barrier_Wait;
@@ -201,7 +203,9 @@ begin
                             Append_Log
                                ("[<] Pong #" & Integer'Image (Iter)
                                 & " de " & MAC_To_String (Sender_Port.Paddr));
-                            Append_Log ("[DEBUG_MULTPING] ::" & Integer'Image (RTT_Us));
+                            --  Emit immediately so it lands in the log
+                            --  before the process is killed by the harness.
+                            Put_Line ("[DEBUG_MULTPING] ::" & Integer'Image (RTT_Us));
                         else
                             Append_Log
                                ("[-] Falha ao receber Pong #"

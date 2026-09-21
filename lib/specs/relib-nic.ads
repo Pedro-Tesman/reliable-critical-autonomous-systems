@@ -2,7 +2,7 @@ with System;
 with obslib;
 with obslib.observed;
 with obslib.observer;
-with relib.engine.IPCEngine; use relib.engine.IPCEngine;
+with relib.engine;
 with System.Storage_Elements; use System.Storage_Elements;
 with Interfaces; use Interfaces;
 
@@ -69,6 +69,8 @@ package relib.nic is
     subtype Observed is NIC_Observed.Conditionally_Data_Observed;
 
     -- NIC
+    type Engine_Access is access all relib.engine.Engine'Class;
+
     type NIC;
     type NIC_Access is access all NIC;
 
@@ -80,12 +82,12 @@ package relib.nic is
         limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
             addr         : Address;
             buffer       : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-            eng          : IPCEngine;
+            eng          : Engine_Access;
             Rx_Task      : Receive_Data_Task;
             Stats        : relib.nic.stats.Statistics;
         end record;
 
-    procedure init (self : in out NIC);
+    procedure init (self : in out NIC; eng : Engine_Access);
     procedure close (self : in out NIC);
 
     function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer;

@@ -2,7 +2,8 @@ package body relib.communicator is
 
 	procedure Init
       (Self  : in out Communicator;
-       Addr  : relib.protocol.Address)
+       Addr  : relib.protocol.Address;
+       Eng   : relib.nic.Engine_Access)
     is
 	begin
 		--  same reasoning as in Protocol.Init: the communicator is registered
@@ -11,7 +12,7 @@ package body relib.communicator is
 		Self.Addr    := Addr;
 		relib.protocol.Attach (Self'Unchecked_Access, Addr);
 		Self.Channel := new relib.protocol.Protocol;
-		Self.Channel.Init;
+		Self.Channel.Init (Eng);
 	end Init;
 
 	procedure Close (Self : in out Communicator) is

@@ -1,5 +1,6 @@
 with relib.protocol; use relib.protocol;
 with relib.message;  use relib.message;
+with relib.nic;
 
 package relib.communicator is
 
@@ -12,7 +13,8 @@ package relib.communicator is
 
 	procedure Init
       (Self  : in out Communicator;
-       Addr  : relib.protocol.Address);
+       Addr  : relib.protocol.Address;
+       Eng   : relib.nic.Engine_Access);
 
 	procedure Close (Self : in out Communicator);
 

@@ -544,4 +544,10 @@ package body relib.engine.IPCEngine is
         end if;
         code := Integer (n);
     end recv;
+
+    overriding function get_mac (self : IPCEngine) return MAC is
+    begin
+        return self.e_mac;
+    end get_mac;
+
 end relib.engine.IPCEngine;

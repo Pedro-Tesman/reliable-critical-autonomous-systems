@@ -124,6 +124,11 @@ package body relib.engine.NetEngine is
         code := Integer (s);
     end send;
 
+    overriding function get_mac (self : NetEngine) return MAC is
+    begin
+        return self.e_mac;
+    end get_mac;
+
     overriding procedure wait_for_packet (self : in out NetEngine; timeout : int := -1; isUp : out Boolean) is
         events : array (1 .. 1) of aliased epoll_event;
         nfds   : int;

@@ -88,8 +88,9 @@ def load_latencies(
         f"{n_ok} amostra(s) valida(s), {len(buckets)} tag(s)."
     )
     if not buckets:
-        print("[ERRO] Nenhuma amostra valida.", file=sys.stderr)
-        sys.exit(1)
+        print("[AVISO] Nenhuma amostra [DEBUG*] encontrada nos logs. "
+              "Verifique se os testes foram executados e os logs existem.", file=sys.stderr)
+        return {}  # caller handles the empty case gracefully
 
     # default primeiro, depois ordem natural
     ordered = {}
@@ -317,6 +318,10 @@ def main() -> None:
     exclude = parse_tags_arg(args.exclude)
 
     results = load_latencies(args.logs_dir, include=include, exclude=exclude)
+    if not results:
+        print("[AVISO] Nenhum dado para plotar. Saindo sem gerar graficos.")
+        return
+
     stats = {tag: compute_stats(vals) for tag, vals in results.items()}
     print_stats_table(stats)
 

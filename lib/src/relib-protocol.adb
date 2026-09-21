@@ -5,14 +5,14 @@ package body relib.protocol is
     -- package global, 'flavour' static
     Shared_Observed : Proto_Observed.Conditionally_Data_Observed (Max_Observers);
 
-    procedure Init (Self : in out Protocol) is
+    procedure Init (Self : in out Protocol; Eng : relib.nic.Engine_Access) is
     begin
         Self.Nic := new NIC_Device;
         --  Attach before Init: Init opens the engine, and the engine's open is
         --  the rendezvous of every process.  Wiring the observers first makes
         --  sure nobody is still unattached when the first frame flies.
         Self.Nic.Attach (Self'Unchecked_Access, PROTO);
-        Self.Nic.Init;
+        Self.Nic.Init (Eng);
     end Init;
 
     procedure Close (Self : in out Protocol) is

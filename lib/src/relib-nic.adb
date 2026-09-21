@@ -31,10 +31,11 @@ package body relib.nic is
     -- TODO put this shit unically in another place
     Header_Size : constant := 14;
 
-    procedure init (self : in out NIC) is
+    procedure init (self : in out NIC; eng : Engine_Access) is
     begin
+        self.eng := eng;
         self.eng.open;
-        self.addr := self.eng.e_mac;
+        self.addr := self.eng.get_mac;
 
         for I in self.buffer'Range loop
             self.buffer (I).In_Use := False;

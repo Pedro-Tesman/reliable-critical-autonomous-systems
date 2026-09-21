@@ -35,5 +35,6 @@ package relib.Engine.IPCEngine with SPARK_Mode => On is
     overriding procedure send (self : in out IPCEngine; to : in MAC; prot : EthProtocol; data : in Storage_Array; code : out Integer);
     overriding procedure wait_for_packet (self : in out IPCEngine; timeout : int := -1; isUp : out Boolean);
     overriding procedure recv (self : in out IPCEngine; from : out MAC; prot : out EthProtocol; data : out Storage_Array; code : out Integer);
+    overriding function get_mac (self : IPCEngine) return MAC;
 
 end relib.engine.IPCEngine;

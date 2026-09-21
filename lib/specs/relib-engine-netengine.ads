@@ -20,5 +20,6 @@ package relib.Engine.NetEngine with SPARK_Mode => On is
     overriding procedure send (self : in out NetEngine; to : in MAC; prot : EthProtocol; data : in Storage_Array; code : out Integer);
     overriding procedure wait_for_packet (self : in out NetEngine; timeout : int := -1; isUp : out Boolean);
     overriding procedure recv (self : in out NetEngine; from : out MAC; prot : out EthProtocol; data : out Storage_Array; code : out Integer);
+    overriding function get_mac (self : NetEngine) return MAC;
 
 end relib.engine.NetEngine;
