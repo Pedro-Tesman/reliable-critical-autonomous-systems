@@ -14,7 +14,8 @@ procedure Main is
 
     Total_VMs : constant := 5;
     N_Warmup  : constant := 3;
-    N_Pings   : constant := 25;
+    N_Pings   : constant := 1;
+    N_Rings   : constant := 50;
 
     -- Barrier for enforcing a cooler sync
     Barrier_Marker : constant Storage_Element := 16#AA#;
@@ -30,9 +31,9 @@ procedure Main is
 
     Ok : Boolean;
 
-    T_Start : Time;
-    T_End   : Time;
-    RTT_Us  : Integer;
+    T_Start     : Time;
+    T_End       : Time;
+    RTT_Us      : Integer;
     Round_Start : Time;
 
     Stats : relib.communicator.Statistics_Snapshot;
@@ -161,16 +162,17 @@ begin
        ("[INIT] :: Aguardando barreira de sincronizacao (all-to-all)...");
     Barrier_Wait;
     Put_Line ("[INIT] :: Barreira concluida, iniciando rodadas.");
-    
+
     Round_Start := Clock;
 
     Append_Log ("=== Inicio do Teste RTT em Anel com Warm-up (5 VMs) ===");
 
-    for Current_Turn in 1 .. Total_VMs loop
-        declare
-            Target_VM : constant Positive := (Current_Turn mod Total_VMs) + 1;
-        begin
-            if VM_ID = Current_Turn then
+    for Ring_Iter in 1 .. N_Rings loop
+        for Current_Turn in 1 .. Total_VMs loop
+            declare
+                Target_VM : constant Positive := (Current_Turn mod Total_VMs) + 1;
+            begin
+                if VM_ID = Current_Turn then
                 Append_Log
                    ("[CLIENT] >> VM"
                     & Integer'Image (VM_ID)
@@ -282,9 +284,10 @@ begin
                 null;
             end if;
         end;
-        
+
         Round_Start := Round_Start + Milliseconds (1000);
         delay until Round_Start;
+        end loop;
     end loop;
 
     New_Line;
