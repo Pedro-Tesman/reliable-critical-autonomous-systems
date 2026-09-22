@@ -163,7 +163,7 @@ package body relib.engine.IPCEngine is
                 --  them before anyone is allowed in. (this is not suposed to
                 --  happen in qemu VM's with -snapshot, anyway)
                 key := ftok (c_path'Address, 3);
-                for I in 1 .. nproc loop
+                for I in 1 .. Integer (self.nproc) loop
                     ret := msgget (key + int (I), Perm);
                     if ret >= 0 then
                         ret := msgctl (ret, IPC_RMID, System.Null_Address);
@@ -190,7 +190,7 @@ package body relib.engine.IPCEngine is
             Unlock (self.semid, Sem_Ring);
         end;
 
-        if self.id < 1 or else self.id > nproc then
+        if self.id < 1 or else self.id > self.nproc then
             return;  --  more processes than the medium was sized for
         end if;
 
@@ -198,7 +198,7 @@ package body relib.engine.IPCEngine is
 
         -- message queue creation
         key := ftok (c_path'Address, 3);
-        for I in 1 .. nproc loop
+        for I in 1 .. Integer (self.nproc) loop
             self.mqids (I) := msgget (key + int (I), IPC_CREAT + Perm);
             if self.mqids (I) < 0 then
                 return;
@@ -244,7 +244,7 @@ package body relib.engine.IPCEngine is
         ann.id := self.id;
         ann.pid := self.pid;
         ann.efd := self.event_fd;
-        for I in 1 .. nproc loop
+        for I in 1 .. Integer (self.nproc) loop
             if int (I) /= self.id then
                 ret := msgsnd (self.mqids (I), ann'Address, Ann_Payload, 0);
                 if ret < 0 then
@@ -256,9 +256,9 @@ package body relib.engine.IPCEngine is
         -- should read the others queues to obtain others fds
         -- should write down the eventfd at self.efids
         --
-        -- this is a rendezvous: open only returns once the nproc processes
+        -- this is a rendezvous: open only returns once the self.nproc processes
         -- have announced themselves.
-        for I in 1 .. nproc - 1 loop
+        for I in 1 .. Integer (self.nproc) - 1 loop
             got :=
                msgrcv
                   (self.mqids (Integer (self.id)),
@@ -266,7 +266,7 @@ package body relib.engine.IPCEngine is
                    Ann_Payload,
                    0,
                    0);
-            if got /= Ann_Payload or else ann.id < 1 or else ann.id > nproc
+            if got /= Ann_Payload or else ann.id < 1 or else ann.id > self.nproc
             then
                 return;
             end if;
@@ -307,7 +307,7 @@ package body relib.engine.IPCEngine is
         --  the semaphore set is deliberately NOT removed: a peer still
         --  draining the queue would get EIDRM on every semop.  SEM_UNDO keeps
         --  it balanced at 1/1, so the next run just reuses it as is.
-        for I in 1 .. nproc loop
+        for I in 1 .. Integer (self.nproc) loop
             if self.mqids (I) >= 0 then
                 ret := msgctl (self.mqids (I), IPC_RMID, System.Null_Address);
             end if;
@@ -371,7 +371,7 @@ package body relib.engine.IPCEngine is
         --  ring everybody's bell, ourselves included: the medium is a bus and
         --  our own frames must be walked over (and dropped) by our NIC just
         --  like they are on `lo`.
-        for I in 1 .. nproc loop
+        for I in 1 .. Integer (self.nproc) loop
             if self.efids (I) >= 0 then
                 if write (self.efids (I), one'Address, 8) = 8 then
                     null;

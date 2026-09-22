@@ -35,7 +35,7 @@ procedure main is
     function getpid return int;
     pragma Import (C, getpid, "getpid");
 
-    N : constant := relib.engine.IPCEngine.nproc;
+    N : constant := 3;
 
     --  tipos de mensagem do teste
     Kind_Ping : constant Storage_Element := 1;

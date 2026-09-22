@@ -33,6 +33,7 @@ procedure Main is
     T_Start : Time;
     T_End   : Time;
     RTT_Us  : Integer;
+    Round_Start : Time;
 
     Stats : relib.communicator.Statistics_Snapshot;
     VM_ID : Integer := 1;
@@ -150,6 +151,8 @@ begin
     Put_Line ("[INIT] :: Aguardando barreira de sincronizacao (all-to-all)...");
     Barrier_Wait;
     Put_Line ("[INIT] :: Barreira concluida, iniciando rodadas.");
+    
+    Round_Start := Clock;
 
     Append_Log ("=== Inicio do Teste RTT em Anel com Warm-up (5 VMs) ===");
 
@@ -220,8 +223,6 @@ begin
                    ("[CLIENT] >> VM" & Integer'Image (VM_ID)
                     & " concluiu testes da Rodada" & Integer'Image (Current_Turn));
 
-                delay 0.3;
-
             elsif VM_ID = Target_VM then
                 Append_Log
                    ("[SERVER] << VM" & Integer'Image (VM_ID)
@@ -249,12 +250,13 @@ begin
                    ("[SERVER] << VM" & Integer'Image (VM_ID)
                     & " concluiu eco da Rodada" & Integer'Image (Current_Turn));
 
-                delay 0.3;
-
             else
-                delay Duration (N_Warmup + N_Pings) * 0.015 + 0.5;
+                null;
             end if;
         end;
+        
+        Round_Start := Round_Start + Milliseconds (1000);
+        delay until Round_Start;
     end loop;
 
     New_Line;

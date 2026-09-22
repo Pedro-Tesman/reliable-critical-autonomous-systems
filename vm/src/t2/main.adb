@@ -14,7 +14,7 @@ procedure Main is
 
     Total_VMs : constant := 5;
     N_Warmup  : constant := 3;
-    N_Pings   : constant := 1;
+    N_Pings   : constant := 25;
 
     -- Barrier for enforcing a cooler sync
     Barrier_Marker : constant Storage_Element := 16#AA#;
@@ -33,6 +33,7 @@ procedure Main is
     T_Start : Time;
     T_End   : Time;
     RTT_Us  : Integer;
+    Round_Start : Time;
 
     Stats : relib.communicator.Statistics_Snapshot;
     VM_ID : Integer := 1;
@@ -75,9 +76,17 @@ procedure Main is
     function MAC_To_String (A : relib.ethernet.Address) return String is
     begin
         return
-           Byte_To_Hex (A (0)) & ":" & Byte_To_Hex (A (1)) & ":"
-           & Byte_To_Hex (A (2)) & ":" & Byte_To_Hex (A (3)) & ":"
-           & Byte_To_Hex (A (4)) & ":" & Byte_To_Hex (A (5));
+           Byte_To_Hex (A (0))
+           & ":"
+           & Byte_To_Hex (A (1))
+           & ":"
+           & Byte_To_Hex (A (2))
+           & ":"
+           & Byte_To_Hex (A (3))
+           & ":"
+           & Byte_To_Hex (A (4))
+           & ":"
+           & Byte_To_Hex (A (5));
     end MAC_To_String;
 
     procedure Barrier_Wait is
@@ -140,16 +149,20 @@ begin
     end;
 
     Put_Line ("========================================");
-    Put_Line ("--- RELib | VM_ID =" & Integer'Image (VM_ID) & " Inicializada ---");
+    Put_Line
+       ("--- RELib | VM_ID =" & Integer'Image (VM_ID) & " Inicializada ---");
     Put_Line ("========================================");
     Put_Line ("===   TEST 1 (5 VMs, unical pings)   ===");
     Put_Line ("========================================");
 
     Comm.Init (Addr => My_Port, Eng => My_Engine'Unchecked_Access);
 
-    Put_Line ("[INIT] :: Aguardando barreira de sincronizacao (all-to-all)...");
+    Put_Line
+       ("[INIT] :: Aguardando barreira de sincronizacao (all-to-all)...");
     Barrier_Wait;
     Put_Line ("[INIT] :: Barreira concluida, iniciando rodadas.");
+    
+    Round_Start := Clock;
 
     Append_Log ("=== Inicio do Teste RTT em Anel com Warm-up (5 VMs) ===");
 
@@ -159,10 +172,15 @@ begin
         begin
             if VM_ID = Current_Turn then
                 Append_Log
-                   ("[CLIENT] >> VM" & Integer'Image (VM_ID)
-                    & " testando RTT contra VM" & Integer'Image (Target_VM)
-                    & " (" & Integer'Image (N_Warmup) & " warmups +"
-                    & Integer'Image (N_Pings) & " pings)...");
+                   ("[CLIENT] >> VM"
+                    & Integer'Image (VM_ID)
+                    & " testando RTT contra VM"
+                    & Integer'Image (Target_VM)
+                    & " ("
+                    & Integer'Image (N_Warmup)
+                    & " warmups +"
+                    & Integer'Image (N_Pings)
+                    & " pings)...");
 
                 for W in 1 .. N_Warmup loop
                     Tx_Msg.Data := (others => 0);
@@ -177,8 +195,10 @@ begin
                 end loop;
 
                 Append_Log
-                   ("[WARMUP] >> VM" & Integer'Image (VM_ID)
-                    & " concluiu warm-up contra VM" & Integer'Image (Target_VM));
+                   ("[WARMUP] >> VM"
+                    & Integer'Image (VM_ID)
+                    & " concluiu warm-up contra VM"
+                    & Integer'Image (Target_VM));
 
                 for Iter in 1 .. N_Pings loop
                     Tx_Msg.Data := (others => 0);
@@ -190,7 +210,8 @@ begin
 
                     if not Ok then
                         Append_Log
-                           ("[-] Erro ao enviar Ping #" & Integer'Image (Iter));
+                           ("[-] Erro ao enviar Ping #"
+                            & Integer'Image (Iter));
                     else
                         Ok := Receive_Ring (Rx_Msg, Sender_Port);
                         T_End := Clock;
@@ -201,11 +222,15 @@ begin
                                   (To_Duration (T_End - T_Start)
                                    * 1_000_000.0);
                             Append_Log
-                               ("[<] Pong #" & Integer'Image (Iter)
-                                & " de " & MAC_To_String (Sender_Port.Paddr));
+                               ("[<] Pong #"
+                                & Integer'Image (Iter)
+                                & " de "
+                                & MAC_To_String (Sender_Port.Paddr));
                             --  Emit immediately so it lands in the log
-                            --  before the process is killed by the harness.
-                            Put_Line ("[DEBUG_UNIQUEPING] ::" & Integer'Image (RTT_Us));
+                            --  before the process is killed.
+                            Put_Line
+                               ("[DEBUG_UNIQUEPING] ::"
+                                & Integer'Image (RTT_Us));
                         else
                             Append_Log
                                ("[-] Falha ao receber Pong #"
@@ -217,16 +242,18 @@ begin
                 end loop;
 
                 Append_Log
-                   ("[CLIENT] >> VM" & Integer'Image (VM_ID)
-                    & " concluiu testes da Rodada" & Integer'Image (Current_Turn));
-
-                delay 0.3;
+                   ("[CLIENT] >> VM"
+                    & Integer'Image (VM_ID)
+                    & " concluiu testes da Rodada"
+                    & Integer'Image (Current_Turn));
 
             elsif VM_ID = Target_VM then
                 Append_Log
-                   ("[SERVER] << VM" & Integer'Image (VM_ID)
+                   ("[SERVER] << VM"
+                    & Integer'Image (VM_ID)
                     & " atuando como Echo Server para VM"
-                    & Integer'Image (Current_Turn) & "...");
+                    & Integer'Image (Current_Turn)
+                    & "...");
 
                 for Total_Pkts in 1 .. (N_Warmup + N_Pings) loop
                     Ok := Receive_Ring (Rx_Msg, Sender_Port);
@@ -246,15 +273,18 @@ begin
                 end loop;
 
                 Append_Log
-                   ("[SERVER] << VM" & Integer'Image (VM_ID)
-                    & " concluiu eco da Rodada" & Integer'Image (Current_Turn));
-
-                delay 0.3;
+                   ("[SERVER] << VM"
+                    & Integer'Image (VM_ID)
+                    & " concluiu eco da Rodada"
+                    & Integer'Image (Current_Turn));
 
             else
-                delay Duration (N_Warmup + N_Pings) * 0.015 + 0.5;
+                null;
             end if;
         end;
+        
+        Round_Start := Round_Start + Milliseconds (1000);
+        delay until Round_Start;
     end loop;
 
     New_Line;

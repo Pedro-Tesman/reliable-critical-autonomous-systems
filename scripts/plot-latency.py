@@ -1,19 +1,7 @@
 #!/usr/bin/env python3
-"""
-Analise generica de latencias RTT a partir de logs/vm_*.log.
-
-Formatos reconhecidos:
-    [DEBUG] :: <valor>          -> tag "default"
-    [DEBUG_<TAG>] :: <valor>    -> tag "<TAG>"
-    [DEBUG] <valor>             -> tag "default"
-    [DEBUG_<TAG>] <valor>       -> tag "<TAG>"
-
-Suporta numero arbitrario de tags/testes (t1, t2, t3, nodrain, ...).
-"""
 
 import argparse
 import glob
-import json
 import re
 import statistics
 import sys
@@ -280,17 +268,6 @@ def save_hist_grid(results: Dict[str, List[float]], out_path: str) -> None:
     plt.close(fig)
 
 
-def save_json(results: Dict[str, List[float]], out_path: str) -> None:
-    payload = {
-        tag: {"stats": compute_stats(vals), "samples": vals}
-        for tag, vals in results.items()
-    }
-    _ensure_out(out_path)
-    with open(out_path, "w") as f:
-        json.dump(payload, f, indent=2)
-    print(f"[V] JSON -> {out_path}")
-
-
 ####################################################################################################
 ### MAIN
 ####################################################################################################
@@ -326,7 +303,6 @@ def main() -> None:
     print_stats_table(stats)
 
     out = Path(args.out_dir)
-    save_json(results, str(out / "latency_stats.json"))
 
     if not args.no_plots:
         save_combined_boxplot(results, str(out / "latency_boxplot.png"))

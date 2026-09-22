@@ -94,7 +94,7 @@ stop-vms-silent:
 stop-vms:
 	killall qemu-system-x86_64
 
-plot: setup-venv plot-latency plot-tests
+plot: setup-venv plot-latency
 
 setup-venv:
 	@python3 -m venv .venv
@@ -103,11 +103,6 @@ setup-venv:
 plot-latency:
 	@echo "[PLOT] :: Estatisticas por tag..."
 	@.venv/bin/python3 scripts/plot-latency.py \
-	  --logs-dir $(LOGS_DIR) --out-dir $(DOC_DIR)
-
-plot-tests:
-	@echo "[PLOT] :: Comparativo entre testes..."
-	@.venv/bin/python3 scripts/plot-tests.py \
 	  --logs-dir $(LOGS_DIR) --out-dir $(DOC_DIR)
 
 init-capture:

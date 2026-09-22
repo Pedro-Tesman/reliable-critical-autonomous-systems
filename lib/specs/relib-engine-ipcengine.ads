@@ -4,12 +4,13 @@ package relib.Engine.IPCEngine with SPARK_Mode => On is
     pragma Elaborate_Body;
 
     npos      : constant := 256;   --  slots of the circular queue
-    nproc     : constant := 3;     --  processes sharing the medium
+    Max_Nproc : constant := 16;
     Frame_Max : constant := 1514;  --  biggest frame a slot can hold
 
-    type Queue_array is array (1 .. nproc) of int;
-    type Efd_array is array (1 .. nproc) of int;
+    type Queue_array is array (1 .. Max_Nproc) of int;
+    type Efd_array is array (1 .. Max_Nproc) of int;
     type IPCEngine is new Engine with record
+        nproc    : int := 3;       --  processes sharing the medium
         e_mac    : MAC;
         dest_mac : MAC := (others => 0);
 
