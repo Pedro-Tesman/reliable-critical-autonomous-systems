@@ -1,7 +1,6 @@
 with Interfaces; use Interfaces;
 with IPC;        use IPC;
 with RawSockets; use RawSockets;
-with Ada.Text_IO;
 
 package body relib.engine.IPCEngine is
 
@@ -53,8 +52,6 @@ package body relib.engine.IPCEngine is
 
     Ring_Bytes : constant size_t := size_t (Ring'Max_Size_In_Storage_Elements);
 
-    Shm_Failed : constant System.Address := System'To_Address (-1);
-
     ---------------------------------------------------------------------------
     --  Announcement exchanged through the System V message queues.
     ---------------------------------------------------------------------------
@@ -62,7 +59,7 @@ package body relib.engine.IPCEngine is
         mtype : long;   --  mandatory, must be > 0
         id    : int;
         pid   : int;
-        efd   : int;    --  the eventfd number *in the sender's* fd table
+        efd   : int;    --  the eventfd number in the sender's fd table
     end record;
     pragma Convention (C, Ann_Msg);
 
@@ -132,30 +129,17 @@ package body relib.engine.IPCEngine is
         ret     : int;
         got     : size_t;
         pfd     : int;
-        tries   : Natural;
     begin
-        self.pid := RawSockets.getpid;  --  IPC.GETPID hides it
+        self.pid := RawSockets.getpid;
 
-        -- shared memory get: the one that manages to create it is the one
-        -- that initializes it, everybody else waits for the magic word.
         key := ftok (c_path'Address, 1);
         self.shmid := shmget (key, Ring_Bytes, IPC_CREAT + IPC_EXCL + Perm);
         creator := self.shmid >= 0;
         if not creator then
             self.shmid := shmget (key, Ring_Bytes, IPC_CREAT + Perm);
         end if;
-        if self.shmid < 0 then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (148));
-            return;
-        end if;
 
         self.shmem := shmat (self.shmid, System.Null_Address, 0);
-        if self.shmem = Shm_Failed or else self.shmem = System.Null_Address
-        then
-            self.shmem := System.Null_Address;
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (155));
-            return;
-        end if;
 
         -- semafore list get
         key := ftok (c_path'Address, 2);
@@ -166,18 +150,14 @@ package body relib.engine.IPCEngine is
         else
             self.semid := semget (key, N_Sems, IPC_CREAT + Perm);
             if self.semid < 0 then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (167));
                 return;
             end if;
             --  semget cannot create and initialize atomically: wait until the
             --  creator has published the initial values (a held mutex also
             --  reads as 0, hence the bounded wait).
-            tries := 0;
-            while tries < 1000
-               and then semctl (self.semid, int (Sem_Reg), GETVAL, 0) = 0
+            while semctl (self.semid, int (Sem_Reg), GETVAL, 0) = 0
             loop
                 delay 0.001;
-                tries := tries + 1;
             end loop;
         end if;
 
@@ -195,7 +175,8 @@ package body relib.engine.IPCEngine is
 
                 --  message queues left over by a previous run would be read as
                 --  if they were announcements of this one, so the creator wipes
-                --  them before anyone is allowed in.
+                --  them before anyone is allowed in. (this is not suposed to
+                --  happen in qemu VM's with -snapshot, anyway)
                 key := ftok (c_path'Address, 3);
                 for I in 1 .. nproc loop
                     ret := msgget (key + int (I), Perm);
@@ -206,13 +187,10 @@ package body relib.engine.IPCEngine is
 
                 R.hdr.magic := Magic_Word;
             else
-                tries := 0;
-                while tries < 1000 and then R.hdr.magic /= Magic_Word loop
+                while R.hdr.magic /= Magic_Word loop
                     delay 0.001;
-                    tries := tries + 1;
                 end loop;
                 if R.hdr.magic /= Magic_Word then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (212));
                     return;
                 end if;
             end if;
@@ -232,7 +210,6 @@ package body relib.engine.IPCEngine is
 
         if self.id < 1 or else self.id > nproc then
             return;  --  more processes than the medium was sized for
-
         end if;
 
         self.e_mac := Mac_Of (self.id, self.pid);
@@ -242,7 +219,6 @@ package body relib.engine.IPCEngine is
         for I in 1 .. nproc loop
             self.mqids (I) := msgget (key + int (I), IPC_CREAT + Perm);
             if self.mqids (I) < 0 then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (241));
                 return;
             end if;
         end loop;
@@ -250,28 +226,14 @@ package body relib.engine.IPCEngine is
         -- epoll
         self.epoll_fd := epoll_create1 (0);
         if self.epoll_fd < 0 then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (248));
             return;
         end if;
 
-        -- eventfd: EFD_SEMAPHORE so that one read means exactly one frame
-        -- announced, and no wake up is ever collapsed into another.
-        self.event_fd :=
-           eventfd
-              (0,
-               int
-                  (Unsigned_32 (EFD_SEMAPHORE) or Unsigned_32 (EFD_NONBLOCK)));
-        if self.event_fd < 0 then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (259));
-            return;
-        end if;
+        self.event_fd := eventfd (0, int (Unsigned_32 (EFD_SEMAPHORE) or Unsigned_32 (EFD_NONBLOCK)));
 
-        self.stop_fd :=
-           eventfd
-              (0,
+        self.stop_fd := eventfd (0,
                int (Unsigned_32 (EFD_CLOEXEC) or Unsigned_32 (EFD_NONBLOCK)));
         if self.stop_fd < 0 then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (267));
             return;
         end if;
 
@@ -279,10 +241,8 @@ package body relib.engine.IPCEngine is
         ev.events := EPOLLIN;
         ev.fd := self.event_fd;
         ev.pad := 0;
-        if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.event_fd, ev'Access)
-           < 0
+        if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.event_fd, ev'Access) < 0
         then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (277));
             return;
         end if;
 
@@ -292,7 +252,6 @@ package body relib.engine.IPCEngine is
         if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.stop_fd, ev'Access)
            < 0
         then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (286));
             return;
         end if;
 
@@ -307,7 +266,6 @@ package body relib.engine.IPCEngine is
             if int (I) /= self.id then
                 ret := msgsnd (self.mqids (I), ann'Address, Ann_Payload, 0);
                 if ret < 0 then
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (300));
                     return;
                 end if;
             end if;
@@ -328,28 +286,21 @@ package body relib.engine.IPCEngine is
                    0);
             if got /= Ann_Payload or else ann.id < 1 or else ann.id > nproc
             then
-                Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "msgrcv fail");
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (321));
                 return;
             end if;
 
             pfd := int (syscall (SYS_pidfd_open, long (ann.pid), 0, 0));
             if pfd < 0 then
-                Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "pidfd_open fail pid=" & Integer'Image (Integer (ann.pid)));
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (327));
                 return;
             end if;
             self.efids (Integer (ann.id)) :=
                int (syscall (SYS_pidfd_getfd, long (pfd), long (ann.efd), 0));
             ret := close (pfd);
             if self.efids (Integer (ann.id)) < 0 then
-                Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "pidfd_getfd fail efd=" & Integer'Image (Integer (ann.efd)));
-            Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "Early return at line " & Integer'Image (334));
                 return;
             end if;
         end loop;
 
-        Ada.Text_IO.Put_Line ("IPCEngine OPEN SUCCESS");
         self.running := True;
     end open;
 
@@ -532,8 +483,7 @@ package body relib.engine.IPCEngine is
         end if;
 
         if n >= 14 then
-            --  EthProtocol starts at 16#0600#, so a bogus ethertype must not
-            --  be converted blindly (it would raise Constraint_Error).
+            -- Bad conversion @TODO
             raw :=
                Natural (data (data'First + 12))
                * 256
