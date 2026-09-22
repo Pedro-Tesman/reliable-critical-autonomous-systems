@@ -3,24 +3,9 @@ with IPC;        use IPC;
 with RawSockets; use RawSockets;
 
 package body relib.engine.IPCEngine is
-
-    ---------------------------------------------------------------------------
-    --  The medium: a circular queue of npos slots living in shared memory.
-    --
-    --  Every slot is a message M = {origin, payload}: origin_pid/origin_mac
-    --  identify the producer (so the frame can be answered) and frame/len are
-    --  the payload, i.e. the very same ethernet frame NetEngine would put on
-    --  the wire.  seq is the absolute sequence number of the frame, which is
-    --  what makes the queue a broadcast bus: every process keeps its own read
-    --  cursor (r_seq) and therefore sees every frame, exactly like a NIC in
-    --  promiscuous mode.  Filtering by destination MAC stays where it already
-    --  was, one layer above.
-    ---------------------------------------------------------------------------
-
     Magic_Word : constant Unsigned_32 := 16#5245_4C42#;  --  "RELB"
     Perm       : constant := 8#666#;
 
-    --  0 is the queue mutex, 1 is the registration mutex.
     Sem_Ring : constant unsigned_short := 0;
     Sem_Reg  : constant unsigned_short := 1;
     N_Sems   : constant := 2;
@@ -190,9 +175,6 @@ package body relib.engine.IPCEngine is
                 while R.hdr.magic /= Magic_Word loop
                     delay 0.001;
                 end loop;
-                if R.hdr.magic /= Magic_Word then
-                    return;
-                end if;
             end if;
 
             --  claim an identity...
