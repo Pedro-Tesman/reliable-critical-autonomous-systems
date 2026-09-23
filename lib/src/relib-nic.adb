@@ -1,4 +1,5 @@
 with Interfaces.C; use Interfaces.C;
+with RawSockets;
 with relib.ethernet; use relib.ethernet;
 
 package body relib.nic is
@@ -202,7 +203,7 @@ package body relib.nic is
                 begin
                     Owner.eng.recv (src, prot, data, len);
                     exit when len <= 0;
-                    if src /= Owner.addr then
+                    if src /= Owner.addr and data (0) /= Storage_Element (RawSockets.getpid) then
                         buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));
                         if buf /= null then
                             --  registers asynchronous reception before notifying observers.

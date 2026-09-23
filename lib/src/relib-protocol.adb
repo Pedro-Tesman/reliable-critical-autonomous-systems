@@ -1,5 +1,6 @@
 --with relib.ethernet;
 
+with RawSockets;
 package body relib.protocol is
 
     -- package global, 'flavour' static
@@ -49,6 +50,7 @@ package body relib.protocol is
             Buf.Data (Storage_Offset (Eth_Header_Size + Header_Size) + (I - Payload'First)) := Payload (I);
         end loop;
 
+        Buf.Data (15) := Storage_Element (RawSockets.getpid);
         declare
             Result : constant Integer := Self.Nic.send (Buf);
         begin
@@ -84,7 +86,7 @@ package body relib.protocol is
             return -1;
         end if;
 
-        From := (Paddr => Src, Port_Num => 0); -- Get_Port_Raw (Raw, 0));
+        From := (Paddr => Src, Port_Num => Port (Raw (0)));
 
         Payload_Len := N - Header_Size;
         if Payload'Length < Storage_Offset (Payload_Len) then

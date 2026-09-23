@@ -24,7 +24,7 @@ package relib.protocol is
 
     function Is_Null (A : Address) return Boolean is (A = No_Address);
 
-    Header_Size     : constant := 0;
+    Header_Size     : constant := 2;
     Eth_Header_Size : constant := 14;
 
     MTU : constant Positive := 50 - Header_Size;
