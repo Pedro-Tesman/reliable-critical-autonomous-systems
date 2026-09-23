@@ -220,7 +220,7 @@ package body relib.engine.IPCEngine is
         end if;
 
         -- Register eventfd
-        ev.events := EPOLLIN;
+        ev.events := EPOLLIN or EPOLLET;
         ev.fd := self.event_fd;
         ev.pad := 0;
         if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.event_fd, ev'Access) < 0
