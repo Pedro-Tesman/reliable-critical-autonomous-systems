@@ -1,22 +1,4 @@
-------------------------------------------------------------------------------
---  Entrega 2 -- teste de comunicacao entre processos de um mesmo sistema
---  autonomo, exercitando a pilha inteira (Communicator -> Protocol -> NIC ->
---  IPCEngine -> memoria compartilhada).
---
---      p_i  --PING (broadcast)-->  todos
---      p_j  --PONG (broadcast, endereçado a p_i no payload)-->  p_i
---
---  Cada processo termina depois de ver os N-1 PINGs, os N-1 PONGs que lhe
---  pertencem e os N-1 DONEs.
---
---  NAO HA NENHUM SLEEP/DELAY AQUI.  A sincronizacao e toda bloqueante:
---    * o rendezvous inicial esta dentro de IPCEngine.open (o msgrcv dos N-1
---      anuncios so retorna quando todos os processos subiram), e os
---      observadores sao registrados antes dele, entao nenhum frame chega a uma
---      tabela de observadores vazia;
---    * Communicator.Receive bloqueia na entry da Bounded_Queue, alimentada
---      pela task de recepcao da NIC, que por sua vez bloqueia em epoll_wait.
-------------------------------------------------------------------------------
+-- IPCPING
 
 with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Real_Time; use Ada.Real_Time;

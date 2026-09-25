@@ -1,4 +1,4 @@
-VM_WAIT     := 15
+VM_WAIT     := 5
 LOGS_DIR    := logs
 DOC_DIR     := doc
 NUM_VMS     ?= 5
