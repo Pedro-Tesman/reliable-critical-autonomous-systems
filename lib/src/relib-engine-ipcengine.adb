@@ -231,8 +231,7 @@ package body relib.engine.IPCEngine is
         ev.events := EPOLLIN;
         ev.fd := self.stop_fd;
         ev.pad := 0;
-        if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.stop_fd, ev'Access)
-           < 0
+        if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.stop_fd, ev'Access) < 0
         then
             return;
         end if;
@@ -358,13 +357,13 @@ package body relib.engine.IPCEngine is
             for R'Address use self.shmem;
         begin
             Lock (self.semid, Sem_Ring);
-            idx := Integer (R.hdr.w_seq mod npos);
+            idx := Integer (R.hdr.w_seq);
             R.slots (idx).seq := R.hdr.w_seq;
             R.slots (idx).origin_pid := self.pid;
             R.slots (idx).origin_mac := self.e_mac;
             R.slots (idx).len := Unsigned_32 (len);
             R.slots (idx).frame (0 .. len - 1) := Frame;
-            R.hdr.w_seq := R.hdr.w_seq + 1;
+            R.hdr.w_seq := (R.hdr.w_seq + 1) mod npos;
             Unlock (self.semid, Sem_Ring);
         end;
 
@@ -436,16 +435,8 @@ package body relib.engine.IPCEngine is
             pragma Import (Ada, R);
             for R'Address use self.shmem;
         begin
-            Lock (self.semid, Sem_Ring);
-
-            if self.r_seq < R.hdr.w_seq then
-                --  lapped by the producers: the frames we missed are lost,
-                --  resynchronize on the oldest one still alive.
-                if R.hdr.w_seq - self.r_seq > npos then
-                    self.r_seq := R.hdr.w_seq - npos;
-                end if;
-
-                idx := Integer (self.r_seq mod npos);
+            if self.r_seq /= R.hdr.w_seq then
+                idx := Integer (self.r_seq);
                 n := Storage_Offset (R.slots (idx).len);
                 if n > data'Length then
                     n := data'Length;
@@ -453,10 +444,13 @@ package body relib.engine.IPCEngine is
                 data (data'First .. data'First + n - 1) :=
                    R.slots (idx).frame (0 .. n - 1);
                 from := R.slots (idx).origin_mac;  --  M = {origin, payload}
-                self.r_seq := self.r_seq + 1;
-            end if;
+                self.r_seq := (self.r_seq + 1) mod npos;
 
-            Unlock (self.semid, Sem_Ring);
+                code := 1;
+            else
+                code := 0;
+                return;
+            end if;
         end;
 
         if n = 0 then
