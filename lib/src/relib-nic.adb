@@ -1,6 +1,5 @@
 with Interfaces.C; use Interfaces.C;
 with RawSockets;
-with relib.ethernet; use relib.ethernet;
 
 package body relib.nic is
     package body stats is
@@ -28,9 +27,6 @@ package body relib.nic is
 
         end Statistics;
     end stats;
-
-    -- TODO put this shit unically in another place
-    Header_Size : constant := 14;
 
     procedure init (self : in out NIC; eng : Engine_Access) is
     begin
@@ -60,21 +56,21 @@ package body relib.nic is
         end if;
     end Free_Buffer;
 
-    function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer is
+    function send (self : in out NIC; dst : in PhysicalAddress; prot : in ProtocolNumber; data : in Storage_Array) return Integer is
         code : Integer;
     begin
         self.eng.send (dst, prot, data, code);
         return code;
     end send;
 
-    function receive (self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer is
+    function receive (self : in out NIC; src : out PhysicalAddress; prot : out ProtocolNumber; data : out Storage_Array) return Integer is
         code : Integer;
     begin
         self.eng.recv (src, prot, data, code);
         return code;
     end receive;
 
-    function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access is
+    function alloc (self : in out NIC; dst : PhysicalAddress; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access is
         Available : constant Natural := self.buffer (self.buffer'First).Data'Length - Header_Size;
         Prot_Val  : constant Natural := Natural (ProtocolNumber'Pos (prot)) mod 65536;
     begin
@@ -104,7 +100,7 @@ package body relib.nic is
     end alloc;
 
     function send (self : in out NIC; buf : FrameBuffer_Access) return Integer is
-        Dst     : Address;
+        Dst     : PhysicalAddress;
         Prot    : ProtocolNumber;
         Payload : Storage_Array (0 .. Storage_Offset (buf.Size) - 1);
         Result  : Integer;
@@ -113,9 +109,7 @@ package body relib.nic is
             return -1;
         end if;
 
-        for I in Storage_Offset (0) .. Storage_Offset (5) loop
-            Dst (I) := buf.Data (I);
-        end loop;
+        Dst (I) := buf.Data (I);
 
         Prot := ProtocolNumber (Natural (buf.Data (12)) * 256 + Natural (buf.Data (13)));
 
@@ -125,7 +119,6 @@ package body relib.nic is
 
         self.eng.send (Dst, Prot, Payload, Result);
 
-        --  Records the transmission only if the send was successful
         if Result > 0 then
             self.Stats.On_Tx (buf.Size);
         end if;
@@ -139,7 +132,7 @@ package body relib.nic is
         Free_Buffer (buf);
     end free;
 
-    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer is
+    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out PhysicalAddress; dst : out PhysicalAddress; data : out Storage_Array) return Integer is
         pragma Unreferenced (self);
     begin
         if buf = null or else not buf.In_Use then
@@ -196,7 +189,7 @@ package body relib.nic is
             loop
                 declare
                     data : Storage_Array (0 .. Storage_Offset (MAX_FRAME) - 1);
-                    src  : Address;
+                    src  : PhysicalAddress;
                     prot : ProtocolNumber;
                     len  : Integer;
                     buf  : FrameBuffer_Access;

@@ -2,7 +2,7 @@ package body relib.communicator is
 
 	procedure Init
       (Self  : in out Communicator;
-       Addr  : relib.protocol.Address;
+       Addr  : relib.messages.Address;
        Eng   : relib.nic.Engine_Access)
     is
 	begin
@@ -30,21 +30,21 @@ package body relib.communicator is
 		end if;
 	end Close;
 
-	function Send (Self : in out Communicator; Msg : relib.message.Message) return Boolean is
+	function Send (Self : in out Communicator; Msg : Storage_Array) return Boolean is
 		Result : Integer;
 	begin
 		if Self.Channel = null then
 			return False;
 		end if;
 
-		Result := Self.Channel.Send (Self.Addr, relib.protocol.Broadcast, Msg.Data);
+		Result := Self.Channel.Send (relib.messages.Broadcast, Msg);
 		return Result > 0;
 	end Send;
 
 	function Receive
 	  (Self : in out Communicator;
-	 Msg  : out relib.message.Message;
-	 From : out relib.protocol.Address) return Boolean
+	 Msg  : out Storage_Array;
+	 From : out relib.messages.Address) return Boolean
 	is
 		Buf  : Protocol.FrameBuffer_Access;
 		Size : Integer;
@@ -54,7 +54,7 @@ package body relib.communicator is
 		end if;
 
 		Buf  := Self.Updated;
-		Size := Self.Channel.Receive (Buf, From, Msg.Data);
+		Size := Self.Channel.Receive (Buf, From, Msg);
 		return Size > 0;
 	end Receive;
 

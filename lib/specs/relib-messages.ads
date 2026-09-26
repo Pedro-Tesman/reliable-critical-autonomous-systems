@@ -1,0 +1,23 @@
+with System.Storage_Elements; use System.Storage_Elements;
+with relib.ethernet; use relib.ethernet;
+
+package relib.messages is
+    -- Ports/Address
+    type Port is range 0 .. 65_535;
+    for Port'Size use 16;
+
+    type Address is record
+        Paddr    : PhysicalAddress;
+        Port_Num : Port;
+    end record;
+
+    No_Address : constant Address := (Paddr => (others => 0), Port_Num => 0);
+    Broadcast  : constant Address := (Paddr => (others => 16#FF#), Port_Num => 0);
+
+    function Is_Null (A : Address) return Boolean is (A = No_Address);
+
+    type Message is record
+        origin : Address;
+        data : Storage_Array (0 .. 64);
+    end record;
+end relib.messages;

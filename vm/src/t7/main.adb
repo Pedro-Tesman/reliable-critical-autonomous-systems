@@ -52,17 +52,17 @@ procedure Main is
     procedure RCU_Loop is
         task Worker_1;
         task body Worker_1 is
-            Msg : relib.message.Message;
+            Msg : Storage_Array (0 .. 30);
             From : relib.protocol.Address;
         begin
             loop
                 if Net_Comm.Receive (Msg, From) then
-                    if Integer (Msg.Data (Off_Src)) = VM_ID then
-                        if Integer (Msg.Data (Off_Dst)) /= VM_ID then
+                    if Integer (Msg (Off_Src)) = VM_ID then
+                        if Integer (Msg (Off_Dst)) /= VM_ID then
                             if Net_Comm.Send (Msg) then null; end if;
                         end if;
                     else
-                        if Integer (Msg.Data (Off_Dst)) = VM_ID or else Integer (Msg.Data (Off_Dst)) = Broadcast_VM_Net then
+                        if Integer (Msg (Off_Dst)) = VM_ID or else Integer (Msg (Off_Dst)) = Broadcast_VM_Net then
                             if IPC_Comm.Send (Msg) then null; end if;
                         end if;
                     end if;
@@ -72,17 +72,17 @@ procedure Main is
 
         task Worker_2;
         task body Worker_2 is
-            Msg : relib.message.Message;
+            Msg : Storage_Array (0 .. 30);
             From : relib.protocol.Address;
         begin
             loop
                 if IPC_Comm.Receive (Msg, From) then
-                    if Integer (Msg.Data (Off_Src)) = VM_ID then
-                        if Integer (Msg.Data (Off_Dst)) /= VM_ID then
+                    if Integer (Msg (Off_Src)) = VM_ID then
+                        if Integer (Msg (Off_Dst)) /= VM_ID then
                             if Net_Comm.Send (Msg) then null; end if;
                         end if;
                     else
-                        if Integer (Msg.Data (Off_Dst)) = VM_ID or else Integer (Msg.Data (Off_Dst)) = Broadcast_VM_Net then
+                        if Integer (Msg (Off_Dst)) = VM_ID or else Integer (Msg (Off_Dst)) = Broadcast_VM_Net then
                             if IPC_Comm.Send (Msg) then null; end if;
                         end if;
                     end if;
@@ -97,7 +97,7 @@ procedure Main is
     end RCU_Loop;
 
     procedure Sensor_Loop is
-        Msg : relib.message.Message;
+        Msg : Storage_Array (0 .. 30);
         From : relib.protocol.Address;
         Acks_Received : Natural := 0;
     begin
@@ -107,10 +107,10 @@ procedure Main is
 
             Put_Line ("Sensor VM 1: Enviando Broadcast Data (50 pings)...");
             for I in 1 .. 50 loop
-                Msg.Data := (others => 0);
-                Msg.Data (Off_Kind) := Kind_Data;
-                Msg.Data (Off_Src)  := Storage_Element (VM_ID);
-                Msg.Data (Off_Dst)  := Storage_Element (Broadcast_VM_Net);
+                Msg := (others => 0);
+                Msg (Off_Kind) := Kind_Data;
+                Msg (Off_Src)  := Storage_Element (VM_ID);
+                Msg (Off_Dst)  := Storage_Element (Broadcast_VM_Net);
 
                 Acks_Received := 0;
                 T_Start := Clock;
@@ -121,7 +121,7 @@ procedure Main is
                 -- Espera o ACK de todas as outras VMs
                 loop
                     if IPC_Comm.Receive (Msg, From) then
-                        if Msg.Data (Off_Kind) = Kind_Ack and then Integer (Msg.Data (Off_Dst)) = VM_ID then
+                        if Msg (Off_Kind) = Kind_Ack and then Integer (Msg (Off_Dst)) = VM_ID then
                             T_End := Clock;
                             RTT_Us := Integer (To_Duration (T_End - T_Start) * 1_000_000.0);
                             Acks_Received := Acks_Received + 1;
@@ -134,7 +134,7 @@ procedure Main is
                 end loop;
                 delay 0.05;
             end loop;
-            
+
             delay 2.0;
 
         else
@@ -142,12 +142,12 @@ procedure Main is
                 -- Espera Data e responde Ack para VM 1
                 loop
                     if IPC_Comm.Receive (Msg, From) then
-                        if Msg.Data (Off_Kind) = Kind_Data and then Integer (Msg.Data (Off_Dst)) = Broadcast_VM_Net then
+                        if Msg (Off_Kind) = Kind_Data and then Integer (Msg (Off_Dst)) = Broadcast_VM_Net then
                             -- Ignora broadcasts do proprio processo
-                            if Integer (Msg.Data (Off_Src)) /= VM_ID then
-                                Msg.Data (Off_Kind) := Kind_Ack;
-                                Msg.Data (Off_Dst)  := Msg.Data (Off_Src);
-                                Msg.Data (Off_Src)  := Storage_Element (VM_ID);
+                            if Integer (Msg (Off_Src)) /= VM_ID then
+                                Msg (Off_Kind) := Kind_Ack;
+                                Msg (Off_Dst)  := Msg (Off_Src);
+                                Msg (Off_Src)  := Storage_Element (VM_ID);
                                 if IPC_Comm.Send (Msg) then
                                     null;
                                 end if;
@@ -157,10 +157,10 @@ procedure Main is
                     end if;
                 end loop;
             end loop;
-            
+
             delay 2.0;
         end if;
-        
+
         Put_Line ("[V] Teste concluido na VM" & Integer'Image (VM_ID));
     end Sensor_Loop;
 

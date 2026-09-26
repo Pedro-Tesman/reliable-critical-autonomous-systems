@@ -5,12 +5,8 @@ with obslib.observer;
 with relib.engine;
 with System.Storage_Elements; use System.Storage_Elements;
 with Interfaces; use Interfaces;
-
+with relib.ethernet; use relib.ethernet;
 package relib.nic is
-    -- type 'herritage'
-    subtype Address is engine.MAC;
-    subtype ProtocolNumber is engine.EthProtocol;
-
     -- Statistics
     package stats is
         type Statistics_Snapshot is record
@@ -80,7 +76,7 @@ package relib.nic is
 
     type NIC (Max_Observers : Positive; Buffer_Size : Positive) is
         limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
-            addr         : Address;
+            addr         : PhysicalAddress;
             buffer       : aliased FrameBuffer_Pool (1 .. Buffer_Size);
             eng          : Engine_Access;
             Rx_Task      : Receive_Data_Task;
@@ -90,13 +86,13 @@ package relib.nic is
     procedure init (self : in out NIC; eng : Engine_Access);
     procedure close (self : in out NIC);
 
-    function send (self : in out NIC; dst : in Address; prot : in ProtocolNumber; data : in Storage_Array) return Integer;
-    function receive (self : in out NIC; src : out Address; prot : out ProtocolNumber; data : out Storage_Array) return Integer;
+    function send (self : in out NIC; dst : in PhysicalAddress; prot : in ProtocolNumber; data : in Storage_Array) return Integer;
+    function receive (self : in out NIC; src : out PhysicalAddress; prot : out ProtocolNumber; data : out Storage_Array) return Integer;
 
-    function alloc (self : in out NIC; dst : Address; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access;
+    function alloc (self : in out NIC; size : Positive) return FrameBuffer_Access;
     function send (self : in out NIC; buf : FrameBuffer_Access) return Integer;
     procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
-    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out Address; dst : out Address; data : out Storage_Array) return Integer;
+    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out PhysicalAddress; dst : out PhysicalAddress; data : out Storage_Array) return Integer;
 
     function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access;
 

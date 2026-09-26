@@ -1,33 +1,14 @@
 with obslib;
 with obslib.observer;
 with obslib.observed;
+with relib.messages; use relib.messages;
 with relib.nic; use relib.nic;
 with System.Storage_Elements; use System.Storage_Elements;
+with relib.ethernet; use relib.ethernet;
 
 package relib.protocol is
     -- Type herritage
     subtype FrameBuffer_Access is NIC.FrameBuffer_Access;
-
-    -- Ports/Address (TODO, and to find a better place to them)
-    type Port is range 0 .. 65_535;
-    for Port'Size use 16;
-
-    PROTO : constant ProtocolNumber := 16#6767#;
-
-    type Address is record
-        Paddr    : relib.nic.Address;
-        Port_Num : Port;
-    end record;
-
-    No_Address : constant Address := (Paddr => (others => 0), Port_Num => 0);
-    Broadcast  : constant Address := (Paddr => (others => 16#FF#), Port_Num => 0);
-
-    function Is_Null (A : Address) return Boolean is (A = No_Address);
-
-    Header_Size     : constant := 2;
-    Eth_Header_Size : constant := 14;
-
-    MTU : constant Positive := 50 - Header_Size;
 
     -- Observing
     package Proto_Obslib is new obslib
@@ -55,7 +36,7 @@ package relib.protocol is
 
     function Send
       (Self     : in out Protocol;
-       From, To : Address;
+       To : Address;
        Payload  : Storage_Array) return Integer;
 
     function Receive

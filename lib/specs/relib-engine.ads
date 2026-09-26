@@ -5,8 +5,8 @@ with relib.ethernet;
 
 package relib.engine with SPARK_Mode => On is
 
-    subtype MAC is ethernet.Address;
-    subtype EthProtocol is ethernet.Protocol;
+    subtype MAC is ethernet.PhysicalAddress;
+    subtype EthProtocol is ethernet.ProtocolNumber;
 
     type Engine is abstract tagged limited record
         null;

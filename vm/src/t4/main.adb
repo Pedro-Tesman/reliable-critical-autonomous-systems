@@ -8,7 +8,6 @@ with relib.ethernet;
 with System.Storage_Elements; use System.Storage_Elements;
 
 with relib.communicator; use relib.communicator;
-with relib.message;      use relib.message;
 with relib.protocol;
 with relib.engine.NetEngine;
 
@@ -27,8 +26,8 @@ procedure Main is
        (Paddr => (others => 0), Port_Num => 0);
     Sender_Port : relib.protocol.Address;
 
-    Tx_Msg : relib.message.Message;
-    Rx_Msg : relib.message.Message;
+    Tx_Msg : Storage_Array (0 .. 30);
+    Rx_Msg : Storage_Array (0 .. 30);
 
     Ok : Boolean;
 
@@ -89,24 +88,24 @@ procedure Main is
     begin
         Seen (VM_ID) := True;
 
-        Tx_Msg.Data := (others => 0);
-        Tx_Msg.Data (0) := Storage_Element (VM_ID);
-        Tx_Msg.Data (1) := Barrier_Marker;
+        Tx_Msg := (others => 0);
+        Tx_Msg (0) := Storage_Element (VM_ID);
+        Tx_Msg (1) := Barrier_Marker;
         Ok := Comm.Send (Tx_Msg);
 
         while Count < Total_VMs loop
             Ok := Comm.Receive (Rx_Msg, Sender_Port);
 
-            if Ok and then Rx_Msg.Data (1) = Barrier_Marker then
-                Heard := Natural (Rx_Msg.Data (0));
+            if Ok and then Rx_Msg (1) = Barrier_Marker then
+                Heard := Natural (Rx_Msg (0));
 
                 if Heard in 1 .. Total_VMs and then not Seen (Heard) then
                     Seen (Heard) := True;
                     Count := Count + 1;
 
-                    Tx_Msg.Data := (others => 0);
-                    Tx_Msg.Data (0) := Storage_Element (VM_ID);
-                    Tx_Msg.Data (1) := Barrier_Marker;
+                    Tx_Msg := (others => 0);
+                    Tx_Msg (0) := Storage_Element (VM_ID);
+                    Tx_Msg (1) := Barrier_Marker;
                     Ok := Comm.Send (Tx_Msg);
                 end if;
             end if;
@@ -117,7 +116,7 @@ procedure Main is
 
     -- Receive to reject residual HELLO's
     function Receive_Ring
-       (Msg : out relib.message.Message; From : out relib.protocol.Address)
+       (Msg : out Storage_Array; From : out relib.protocol.Address)
         return Boolean
     is
         Got : Boolean;
@@ -125,7 +124,7 @@ procedure Main is
         loop
             Got := Comm.Receive (Msg, From);
             exit when not Got;
-            exit when Msg.Data (1) /= Barrier_Marker;
+            exit when Msg (1) /= Barrier_Marker;
         end loop;
         return Got;
     end Receive_Ring;
@@ -167,9 +166,9 @@ begin
                     & Integer'Image (N_Pings) & " pings)...");
 
                 for W in 1 .. N_Warmup loop
-                    Tx_Msg.Data := (others => 0);
-                    Tx_Msg.Data (0) := Storage_Element (Target_VM);
-                    Tx_Msg.Data (1) := Storage_Element (W);
+                    Tx_Msg := (others => 0);
+                    Tx_Msg (0) := Storage_Element (Target_VM);
+                    Tx_Msg (1) := Storage_Element (W);
 
                     Ok := Comm.Send (Tx_Msg);
                     if Ok then
@@ -183,9 +182,9 @@ begin
                     & " concluiu warm-up contra VM" & Integer'Image (Target_VM));
 
                 for Iter in 1 .. N_Pings loop
-                    Tx_Msg.Data := (others => 0);
-                    Tx_Msg.Data (0) := Storage_Element (Target_VM);
-                    Tx_Msg.Data (1) := Storage_Element (Iter + N_Warmup);
+                    Tx_Msg := (others => 0);
+                    Tx_Msg (0) := Storage_Element (Target_VM);
+                    Tx_Msg (1) := Storage_Element (Iter + N_Warmup);
 
                     T_Start := Clock;
                     Ok := Comm.Send (Tx_Msg);

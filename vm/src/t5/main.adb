@@ -46,13 +46,13 @@ procedure main is
     function Tag return String is ("[p" & Img (My_Id) & "] ");
 
     procedure Emit (Kind : Storage_Element; To : Natural) is
-        Msg : relib.message.Message;
+        Msg : Storage_Array (0 .. 30);
         Ok  : Boolean;
     begin
-        Msg.data := (others => 0);
-        Msg.data (Off_Kind) := Kind;
-        Msg.data (Off_From) := Storage_Element (My_Id);
-        Msg.data (Off_To)   := Storage_Element (To);
+        Msg := (others => 0);
+        Msg (Off_Kind) := Kind;
+        Msg (Off_From) := Storage_Element (My_Id);
+        Msg (Off_To)   := Storage_Element (To);
         Ok := Comm.Send (Msg);
         if not Ok then
             Put_Line (Tag & "ERRO: Send falhou");
@@ -60,7 +60,7 @@ procedure main is
     end Emit;
 
     pid  : int;
-    Msg  : relib.message.Message;
+    Msg  : Storage_Array (0 .. 30);
     From : relib.protocol.Address;
 
     Pings     : Natural := 0;
@@ -101,9 +101,9 @@ begin
     loop
         if Comm.Receive (Msg, From) then
             declare
-                Kind : constant Storage_Element := Msg.data (Off_Kind);
-                Src  : constant Natural := Natural (Msg.data (Off_From));
-                Dst  : constant Natural := Natural (Msg.data (Off_To));
+                Kind : constant Storage_Element := Msg (Off_Kind);
+                Src  : constant Natural := Natural (Msg (Off_From));
+                Dst  : constant Natural := Natural (Msg (Off_To));
             begin
                 if Src /= My_Id then
                     case Kind is

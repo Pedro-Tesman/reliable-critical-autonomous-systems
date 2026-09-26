@@ -1,6 +1,3 @@
---with relib.ethernet;
-
-with RawSockets;
 package body relib.protocol is
 
     -- package global, 'flavour' static
@@ -9,21 +6,14 @@ package body relib.protocol is
     procedure Init (Self : in out Protocol; Eng : relib.nic.Engine_Access) is
     begin
         Self.Nic := new NIC_Device;
-        --  Attach before Init: Init opens the engine, and the engine's open is
-        --  the rendezvous of every process.  Wiring the observers first makes
-        --  sure nobody is still unattached when the first frame flies.
-        Self.Nic.Attach (Self'Unchecked_Access, PROTO);
+        Self.Nic.Attach (Self'Unchecked_Access, 0);
         Self.Nic.Init (Eng);
     end Init;
 
     procedure Close (Self : in out Protocol) is
     begin
         if Self.Nic /= null then
-            Self.Nic.Detach (Self'Unchecked_Access, PROTO);
-            --  Only stops it.  Deallocating a NIC whose Rx_Task has not
-            --  terminated yet raises Program_Error, and the task only winds
-            --  down after the engine is stopped, so the storage is left to the
-            --  end of the process on purpose.
+            Self.Nic.Detach (Self'Unchecked_Access, 0);
             Self.Nic.close;
             Self.Nic := null;
         end if;
@@ -31,32 +21,31 @@ package body relib.protocol is
 
     function Send
       (Self     : in out Protocol;
-       From, To : Address;
+       To : Address;
        Payload  : Storage_Array) return Integer
     is
-        Total_Size : constant Positive := Header_Size + Payload'Length;
         Buf        : FrameBuffer_Access;
     begin
-        if Self.Nic = null or else Payload'Length > MTU then
+        if Self.Nic = null then
             return -1;
         end if;
 
-        Buf := Self.Nic.alloc (To.Paddr, PROTO, Total_Size);
+        Buf := Self.Nic.alloc (To.Paddr, PROTO, Message'Size);
         if Buf = null then
             return -1;
         end if;
 
-        for I in Payload'Range loop
-            Buf.Data (Storage_Offset (Eth_Header_Size + Header_Size) + (I - Payload'First)) := Payload (I);
-        end loop;
+        declare
+            Msg : Message;
+            for Msg'Address use Buf.Data'Address;
+        begin
+            Msg.origin := Broadcast;
+            Msg.data := Payload;
+        end;
 
-        Buf.Data (15) := Storage_Element (RawSockets.getpid);
         declare
             Result : constant Integer := Self.Nic.send (Buf);
         begin
-            --  the frame is already copied into the medium by the engine, so
-            --  the tx buffer goes back to the pool right away (otherwise every
-            --  send would burn a slot until the pool ran dry).
             Self.Nic.free (Buf);
             return Result;
         end;
@@ -69,8 +58,8 @@ package body relib.protocol is
        Payload : out Storage_Array) return Integer
     is
         Local_Buf   : FrameBuffer_Access := Buf;
-        Raw         : Storage_Array (0 .. Storage_Offset (MTU + Header_Size - 1)) := (others => 0);
-        Src, Dst    : relib.nic.Address;
+        Raw         : Storage_Array (0 .. (Message'Size / 8) - 1);
+        Src, Dst    : relib.ethernet.PhysicalAddress;
         N           : Integer;
         Payload_Len : Integer;
     begin
@@ -80,23 +69,26 @@ package body relib.protocol is
         end if;
 
         N := Self.Nic.unmarshal (Local_Buf, Src, Dst, Raw);
-        if N < Header_Size then
+        if N < 2 then --@TODO
             Self.Nic.free (Local_Buf);
             From := No_Address;
             return -1;
         end if;
 
-        From := (Paddr => Src, Port_Num => Port (Raw (0)));
-
-        Payload_Len := N - Header_Size;
-        if Payload'Length < Storage_Offset (Payload_Len) then
+        if Payload'Length < Raw'Length then
             Self.Nic.free (Local_Buf);
             return -1;
         end if;
 
-        for I in 0 .. Payload_Len - 1 loop
-            Payload (Payload'First + Storage_Offset (I)) := Raw (Storage_Offset (Header_Size + I));
-        end loop;
+        declare
+            Msg : Message;
+            for Msg'Address use Buf.Data'Address;
+        begin
+            From := Msg.origin;
+            Payload := Msg.data;
+        end;
+
+        Payload_Len := Payload'Length;
 
         Self.Nic.free (Local_Buf);
         return Payload_Len;
@@ -124,7 +116,12 @@ package body relib.protocol is
             return;
         end if;
 
-        Dst_Port := 0; -- Get_Port_Frame (Data.Data, Storage_Offset (Eth_Header_Size + 2));
+        declare
+            Msg : Message;
+            for Msg'Address use Data.Data'Address;
+        begin
+            Dst_Port := Msg.origin.Port_Num;
+        end;
 
         if not Shared_Observed.Notify (Dst_Port, Data) then
             if Self.Nic /= null then

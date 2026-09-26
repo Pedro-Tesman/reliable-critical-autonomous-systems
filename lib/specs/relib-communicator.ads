@@ -1,6 +1,7 @@
+with relib.messages;
 with relib.protocol; use relib.protocol;
-with relib.message;  use relib.message;
 with relib.nic;
+with System.Storage_Elements; use System.Storage_Elements;
 
 package relib.communicator is
 
@@ -13,18 +14,18 @@ package relib.communicator is
 
 	procedure Init
       (Self  : in out Communicator;
-       Addr  : relib.protocol.Address;
+       Addr  : relib.messages.Address;
        Eng   : relib.nic.Engine_Access);
 
 	procedure Close (Self : in out Communicator);
 
     function Send (Self : in out Communicator;
-                   Msg : relib.message.Message) return Boolean;
+                   Msg : in Storage_Array) return Boolean;
 
 	function Receive
 	  (Self : in out Communicator;
-	 Msg  : out relib.message.Message;
-	 From : out relib.protocol.Address) return Boolean;
+	 Msg  : out Storage_Array;
+	 From : out relib.messages.Address) return Boolean;
 
     -- type herritage
     subtype Statistics_Type is relib.protocol.Statistics_Type;
@@ -41,7 +42,7 @@ private
 	type Communicator is
 	  new relib.protocol.Proto_Observer.Concurrent_Observer (Default_Capacity) with record
 		Channel : Protocol_Access;
-		Addr    : relib.protocol.Address;
+		Addr    : relib.messages.Address;
 	end record;
 
 end relib.communicator;
