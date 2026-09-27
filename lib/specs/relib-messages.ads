@@ -1,5 +1,5 @@
-with System.Storage_Elements; use System.Storage_Elements;
 with relib.ethernet; use relib.ethernet;
+with System.Storage_Elements; use System.Storage_Elements;
 
 package relib.messages is
     -- Ports/Address
@@ -18,6 +18,6 @@ package relib.messages is
 
     type Message is record
         origin : Address;
-        data : Storage_Array (0 .. 64);
+        data : Storage_Array (0 .. Storage_Offset (MTU - Address'Size));
     end record;
 end relib.messages;

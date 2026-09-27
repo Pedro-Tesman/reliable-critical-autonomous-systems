@@ -1,5 +1,5 @@
 with Interfaces.C; use Interfaces.C;
-with RawSockets;
+with relib.messages;
 
 package body relib.nic is
     package body stats is
@@ -70,27 +70,12 @@ package body relib.nic is
         return code;
     end receive;
 
-    function alloc (self : in out NIC; dst : PhysicalAddress; prot : ProtocolNumber; size : Positive) return FrameBuffer_Access is
-        Available : constant Natural := self.buffer (self.buffer'First).Data'Length - Header_Size;
-        Prot_Val  : constant Natural := Natural (ProtocolNumber'Pos (prot)) mod 65536;
+    function alloc (self : in out NIC; len : Integer) return FrameBuffer_Access is
     begin
-        if size > Available then
-            return null;
-        end if;
-
         for I in self.buffer'Range loop
             if not self.buffer (I).In_Use then
                 self.buffer (I).In_Use := True;
-                self.buffer (I).Size   := size;
-                self.buffer (I).Owner  := 0;
-
-                for J in Storage_Offset (0) .. Storage_Offset (5) loop
-                    self.buffer (I).Data (J)     := dst (J);
-                    self.buffer (I).Data (6 + J) := self.addr (J);
-                end loop;
-
-                self.buffer (I).Data (12) := Storage_Element (Prot_Val / 256);
-                self.buffer (I).Data (13) := Storage_Element (Prot_Val mod 256);
+                self.buffer (I).Size   := len;
 
                 return self.buffer (I)'Unchecked_Access;
             end if;
@@ -102,22 +87,16 @@ package body relib.nic is
     function send (self : in out NIC; buf : FrameBuffer_Access) return Integer is
         Dst     : PhysicalAddress;
         Prot    : ProtocolNumber;
-        Payload : Storage_Array (0 .. Storage_Offset (buf.Size) - 1);
         Result  : Integer;
     begin
         if buf = null or else not buf.In_Use then
             return -1;
         end if;
 
-        Dst (I) := buf.Data (I);
+        Dst  := relib.messages.Broadcast.Paddr;
+        Prot := PROTO;
 
-        Prot := ProtocolNumber (Natural (buf.Data (12)) * 256 + Natural (buf.Data (13)));
-
-        for I in Payload'Range loop
-            Payload (I) := buf.Data (Storage_Offset (Header_Size) + I);
-        end loop;
-
-        self.eng.send (Dst, Prot, Payload, Result);
+        self.eng.send (Dst, Prot, Buf.Data, Result);
 
         if Result > 0 then
             self.Stats.On_Tx (buf.Size);
@@ -132,48 +111,20 @@ package body relib.nic is
         Free_Buffer (buf);
     end free;
 
-    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out PhysicalAddress; dst : out PhysicalAddress; data : out Storage_Array) return Integer is
+    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; data : out Storage_Array) return Integer is
         pragma Unreferenced (self);
     begin
         if buf = null or else not buf.In_Use then
             return -1;
         end if;
 
-        if data'Length < Storage_Offset (buf.Size - Header_Size) then
-            return -1;
-        end if;
+        data := buf.Data;
 
-        for I in Storage_Offset (0) .. Storage_Offset (5) loop
-            dst (I) := buf.Data (I);
-            src (I) := buf.Data (6 + I);
-        end loop;
-
-        for I in 0 .. buf.Size - Header_Size - 1 loop
-            data (data'First + Storage_Offset (I)) := buf.Data (Storage_Offset (Header_Size + I));
-        end loop;
-
-        return buf.Size - 14;
+        return buf.Size;
     end unmarshal;
-
-    function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access is
-    begin
-        for I in self.buffer'Range loop
-            if not self.buffer (I).In_Use then
-                self.buffer (I).In_Use := True;
-                self.buffer (I).Size   := len;
-                self.buffer (I).Owner  := 0;
-                for J in 0 .. len - 1 loop
-                    self.buffer (I).Data (Storage_Offset (J)) := data (data'First + Storage_Offset (J));
-                end loop;
-                return self.buffer (I)'Unchecked_Access;
-            end if;
-        end loop;
-        return null;
-    end alloc_rx;
 
     task body Receive_Data_Task is
         Owner : NIC_Access := null;
-        MAX_FRAME : constant := 2048;
         isUp : Boolean;
     begin
         accept Start (Ow : NIC_Access) do
@@ -188,7 +139,7 @@ package body relib.nic is
 
             loop
                 declare
-                    data : Storage_Array (0 .. Storage_Offset (MAX_FRAME) - 1);
+                    data : Frame;
                     src  : PhysicalAddress;
                     prot : ProtocolNumber;
                     len  : Integer;
@@ -196,15 +147,12 @@ package body relib.nic is
                 begin
                     Owner.eng.recv (src, prot, data, len);
                     exit when len <= 0;
-                    if src /= Owner.addr and data (0) /= Storage_Element (RawSockets.getpid) then
-                        buf := Owner.alloc_rx (len, data (0 .. Storage_Offset (len) - 1));
-                        if buf /= null then
-                            --  registers asynchronous reception before notifying observers.
-                            --  equivalent to C++'s On_Rx() in the reception task
-                            Owner.Stats.On_Rx (len);
-                            if Owner.Notify (prot, buf) then
-                                null;
-                            end if;
+                    buf := Owner.alloc (data'Length);
+                    if buf /= null then
+                        buf.Data := data;
+                        Owner.Stats.On_Rx (len);
+                        if Owner.Notify (prot, buf) then
+                            null;
                         end if;
                     end if;
                 end;

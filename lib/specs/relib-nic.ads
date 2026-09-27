@@ -37,13 +37,15 @@ package relib.nic is
     subtype Statistics_Snapshot is relib.nic.stats.Statistics_Snapshot;
 
     -- FrameBuffers
-    type Frame is new System.Storage_Elements.Storage_Array (0 .. 63);
+    subtype Frame is Storage_Array (0 .. Storage_Offset (MTU) - 1);
 
     type FrameBuffer is record
         Data   : Frame;
         In_Use : Boolean := False;
         Size   : Natural := 0;
-        Owner  : Natural := 0;
+        src    : PhysicalAddress;
+        dst    : PhysicalAddress;
+        prot   : ProtocolNumber;
     end record;
 
     type FrameBuffer_Pool is array (Positive range <>) of aliased FrameBuffer;
@@ -89,12 +91,10 @@ package relib.nic is
     function send (self : in out NIC; dst : in PhysicalAddress; prot : in ProtocolNumber; data : in Storage_Array) return Integer;
     function receive (self : in out NIC; src : out PhysicalAddress; prot : out ProtocolNumber; data : out Storage_Array) return Integer;
 
-    function alloc (self : in out NIC; size : Positive) return FrameBuffer_Access;
+    function alloc (self : in out NIC; len : Integer) return FrameBuffer_Access;
     function send (self : in out NIC; buf : FrameBuffer_Access) return Integer;
     procedure free (self : in out NIC; buf : in out FrameBuffer_Access);
-    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; src : out PhysicalAddress; dst : out PhysicalAddress; data : out Storage_Array) return Integer;
-
-    function alloc_rx (self : in out NIC; len : Positive; data : Storage_Array) return FrameBuffer_Access;
+    function unmarshal (self : in out NIC; buf : FrameBuffer_Access; data : out Storage_Array) return Integer;
 
     function Statistics (self : in out NIC) return Statistics_Snapshot;
 

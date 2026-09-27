@@ -1,3 +1,4 @@
+with Ada.Text_IO; use Ada.Text_IO;
 with Interfaces; use Interfaces;
 with IPC;        use IPC;
 with RawSockets; use RawSockets;
@@ -19,10 +20,8 @@ package body relib.engine.IPCEngine is
     pragma Volatile (Header);
 
     type Slot is record
-        seq        : Unsigned_64;
         origin_pid : int;
-        origin_mac : MAC;
-        len        : Unsigned_32;
+        isout        : Boolean;
         frame      : Storage_Array (0 .. Frame_Max - 1);
     end record;
     pragma Convention (C, Slot);
@@ -87,20 +86,53 @@ package body relib.engine.IPCEngine is
         end if;
     end Unlock;
 
-    --  Protocol::Physical_Address of a process.  Locally administered unicast
-    --  (0x02), then the id and the pid: unique inside the VM, and it does not
-    --  ask any other VM to know about our pids.
-    function Mac_Of (id : int; pid : int) return MAC is
-        P : constant Unsigned_32 := Unsigned_32 (pid);
+    function Hex_Value (C : Character) return Unsigned_8 is
     begin
-        return
-           (16#02#,
-            Storage_Element (id mod 256),
-            Storage_Element (Shift_Right (P, 24) and 16#FF#),
-            Storage_Element (Shift_Right (P, 16) and 16#FF#),
-            Storage_Element (Shift_Right (P, 8) and 16#FF#),
-            Storage_Element (P and 16#FF#));
-    end Mac_Of;
+        case C is
+            when '0' .. '9' => return Unsigned_8 (Character'Pos (C) - Character'Pos ('0'));
+            when 'a' .. 'f' => return Unsigned_8 (Character'Pos (C) - Character'Pos ('a') + 10);
+            when 'A' .. 'F' => return Unsigned_8 (Character'Pos (C) - Character'Pos ('A') + 10);
+            when others     => raise Constraint_Error;
+        end case;
+    end Hex_Value;
+
+    function Read_MAC (Iface : String) return MAC is
+        Path : constant String := "/sys/class/net/" & Iface & "/address";
+        File : File_Type;
+        Line : String (1 .. 64);
+        Last : Natural;
+        Result : MAC := (others => 0);
+        Idx    : Natural := Line'First;
+        Byte_I : Natural := 0;
+    begin
+        Open (File, In_File, Path);
+        Get_Line (File, Line, Last);
+        Close (File);
+
+        while Byte_I < MAC'Length loop
+            while Idx <= Last and then Line (Idx) = ':' loop
+                Idx := Idx + 1;
+            end loop;
+
+            exit when Idx + 1 > Last;
+
+            declare
+                Hi : constant Unsigned_8 := Hex_Value (Line (Idx));
+                Lo : constant Unsigned_8 := Hex_Value (Line (Idx + 1));
+            begin
+                Result (Storage_Offset (Byte_I)) := Storage_Element ((Hi * 16) + Lo);
+            end;
+
+            Idx    := Idx + 2;
+            Byte_I := Byte_I + 1;
+        end loop;
+
+        if Byte_I /= MAC'Length then
+            raise Program_Error with "MAC malformed: " & Line (1 .. Last);
+        end if;
+
+        return Result;
+    end Read_MAC;
 
     overriding
     procedure open (self : in out IPCEngine) is
@@ -116,6 +148,7 @@ package body relib.engine.IPCEngine is
         pfd     : int;
     begin
         self.pid := RawSockets.getpid;
+        self.e_mac := Read_MAC ("eth0");
 
         key := ftok (c_path'Address, 1);
         self.shmid := shmget (key, Ring_Bytes, IPC_CREAT + IPC_EXCL + Perm);
@@ -154,14 +187,7 @@ package body relib.engine.IPCEngine is
             if creator then
                 R.hdr.n_reg := 0;
                 R.hdr.w_seq := 0;
-                for I in R.slots'Range loop
-                    R.slots (I).seq := 0;
-                end loop;
 
-                --  message queues left over by a previous run would be read as
-                --  if they were announcements of this one, so the creator wipes
-                --  them before anyone is allowed in. (this is not suposed to
-                --  happen in qemu VM's with -snapshot, anyway)
                 key := ftok (c_path'Address, 3);
                 for I in 1 .. Integer (self.nproc) loop
                     ret := msgget (key + int (I), Perm);
@@ -193,8 +219,6 @@ package body relib.engine.IPCEngine is
         if self.id < 1 or else self.id > self.nproc then
             return;  --  more processes than the medium was sized for
         end if;
-
-        self.e_mac := Mac_Of (self.id, self.pid);
 
         -- message queue creation
         key := ftok (c_path'Address, 3);
@@ -252,11 +276,6 @@ package body relib.engine.IPCEngine is
             end if;
         end loop;
 
-        -- should read the others queues to obtain others fds
-        -- should write down the eventfd at self.efids
-        --
-        -- this is a rendezvous: open only returns once the self.nproc processes
-        -- have announced themselves.
         for I in 1 .. Integer (self.nproc) - 1 loop
             got :=
                msgrcv
@@ -297,15 +316,10 @@ package body relib.engine.IPCEngine is
             end if;
         end if;
 
-        --  System V objects outlive the processes, and a stale segment would
-        --  make the next run find n_reg already exhausted.  Marking them for
-        --  removal here frees the keys as soon as everybody detaches.
         if self.shmid >= 0 then
             ret := shmctl (self.shmid, IPC_RMID, System.Null_Address);
         end if;
-        --  the semaphore set is deliberately NOT removed: a peer still
-        --  draining the queue would get EIDRM on every semop.  SEM_UNDO keeps
-        --  it balanced at 1/1, so the next run just reuses it as is.
+
         for I in 1 .. Integer (self.nproc) loop
             if self.mqids (I) >= 0 then
                 ret := msgctl (self.mqids (I), IPC_RMID, System.Null_Address);
@@ -317,40 +331,20 @@ package body relib.engine.IPCEngine is
     procedure send
        (self : in out IPCEngine;
         to   : in MAC;
-        prot : EthProtocol;
+        prot : in EthProtocol;
         data : in Storage_Array;
         code : out Integer)
     is
-        Frame : Storage_Array (0 .. 13 + data'Length);
-        len   : constant Storage_Offset := Frame'Length;
         one   : aliased Unsigned_64 := 1;
         idx   : Integer;
+        outs  : Boolean;
     begin
         code := -1;
-        if self.shmem = System.Null_Address or else len > Frame_Max then
+        if self.shmem = System.Null_Address then
             return;
         end if;
 
-        for I in Storage_Offset (0) .. Storage_Offset (5) loop
-            Frame (I) := to (I);
-        end loop;
-
-        for I in Storage_Offset (0) .. Storage_Offset (5) loop
-            Frame (6 + I) := self.e_mac (I);
-        end loop;
-
-        Frame (12) := Storage_Element (Integer (prot) / 256);
-        Frame (13) := Storage_Element (Integer (prot) mod 256);
-
-        for I in data'Range loop
-            Frame (14 + (I - data'First)) := data (I);
-        end loop;
-
-        self.dest_mac := to;
-
-        --  producing: one single mutex (semaphore 0) is enough, the queue
-        --  never blocks the producer.  A slot whose consumers are too slow is
-        --  simply run over, which is exactly what a real NIC does.
+        outs := to /= self.e_mac;
         declare
             R : Ring;
             pragma Import (Ada, R);
@@ -358,18 +352,13 @@ package body relib.engine.IPCEngine is
         begin
             Lock (self.semid, Sem_Ring);
             idx := Integer (R.hdr.w_seq);
-            R.slots (idx).seq := R.hdr.w_seq;
             R.slots (idx).origin_pid := self.pid;
-            R.slots (idx).origin_mac := self.e_mac;
-            R.slots (idx).len := Unsigned_32 (len);
-            R.slots (idx).frame (0 .. len - 1) := Frame;
+            R.slots (idx).isout := outs;
+            R.slots (idx).frame := data;
             R.hdr.w_seq := (R.hdr.w_seq + 1) mod npos;
             Unlock (self.semid, Sem_Ring);
         end;
 
-        --  ring everybody's bell, ourselves included: the medium is a bus and
-        --  our own frames must be walked over (and dropped) by our NIC just
-        --  like they are on `lo`.
         for I in 1 .. Integer (self.nproc) loop
             if self.efids (I) >= 0 then
                 if write (self.efids (I), one'Address, 8) = 8 then
@@ -378,7 +367,7 @@ package body relib.engine.IPCEngine is
             end if;
         end loop;
 
-        code := Integer (len);
+        code := 1;
     end send;
 
     overriding procedure wait_for_packet
@@ -421,7 +410,6 @@ package body relib.engine.IPCEngine is
     is
         n   : Storage_Offset := 0;
         idx : Integer;
-        raw : Natural;
     begin
         from := (others => 0);
         prot := EthProtocol'First;
@@ -437,13 +425,9 @@ package body relib.engine.IPCEngine is
         begin
             if self.r_seq /= R.hdr.w_seq then
                 idx := Integer (self.r_seq);
-                n := Storage_Offset (R.slots (idx).len);
-                if n > data'Length then
-                    n := data'Length;
-                end if;
-                data (data'First .. data'First + n - 1) :=
-                   R.slots (idx).frame (0 .. n - 1);
-                from := R.slots (idx).origin_mac;  --  M = {origin, payload}
+                n := R.slots (idx).frame'Length;
+
+                data := R.slots (idx).frame;
                 self.r_seq := (self.r_seq + 1) mod npos;
 
                 code := 1;
@@ -454,26 +438,15 @@ package body relib.engine.IPCEngine is
         end;
 
         if n = 0 then
-            return;  --  spurious wake up, nothing was there for us
-
+            return;
         end if;
 
-        if n >= 14 then
-            -- Bad conversion @TODO
-            raw :=
-               Natural (data (data'First + 12))
-               * 256
-               + Natural (data (data'First + 13));
-            if raw >= Natural (EthProtocol'First) then
-                prot := EthProtocol (raw);
-            end if;
-        end if;
         code := Integer (n);
     end recv;
 
-    overriding function get_mac (self : IPCEngine) return MAC is
+    overriding function Get_MAC (self : IPCEngine) return MAC is
     begin
         return self.e_mac;
-    end get_mac;
+    end Get_MAC;
 
 end relib.engine.IPCEngine;

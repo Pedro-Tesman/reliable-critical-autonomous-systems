@@ -1,11 +1,11 @@
-
+with relib.ethernet; use relib.ethernet;
 
 package relib.Engine.IPCEngine with SPARK_Mode => On is
     pragma Elaborate_Body;
 
     npos      : constant := 256;   --  slots of the circular queue
     Max_Nproc : constant := 16;
-    Frame_Max : constant := 1514;  --  biggest frame a slot can hold
+    Frame_Max : constant := relib.ethernet.MTU;  --  biggest frame a slot can hold
 
     type Queue_array is array (1 .. Max_Nproc) of int;
     type Efd_array is array (1 .. Max_Nproc) of int;

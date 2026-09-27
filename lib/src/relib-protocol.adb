@@ -6,14 +6,14 @@ package body relib.protocol is
     procedure Init (Self : in out Protocol; Eng : relib.nic.Engine_Access) is
     begin
         Self.Nic := new NIC_Device;
-        Self.Nic.Attach (Self'Unchecked_Access, 0);
+        Self.Nic.Attach (Self'Unchecked_Access, PROTO);
         Self.Nic.Init (Eng);
     end Init;
 
     procedure Close (Self : in out Protocol) is
     begin
         if Self.Nic /= null then
-            Self.Nic.Detach (Self'Unchecked_Access, 0);
+            Self.Nic.Detach (Self'Unchecked_Access, PROTO);
             Self.Nic.close;
             Self.Nic := null;
         end if;
@@ -30,7 +30,7 @@ package body relib.protocol is
             return -1;
         end if;
 
-        Buf := Self.Nic.alloc (To.Paddr, PROTO, Message'Size);
+        Buf := Self.Nic.alloc (Message'Size);
         if Buf = null then
             return -1;
         end if;
@@ -59,7 +59,6 @@ package body relib.protocol is
     is
         Local_Buf   : FrameBuffer_Access := Buf;
         Raw         : Storage_Array (0 .. (Message'Size / 8) - 1);
-        Src, Dst    : relib.ethernet.PhysicalAddress;
         N           : Integer;
         Payload_Len : Integer;
     begin
@@ -68,7 +67,7 @@ package body relib.protocol is
             return -1;
         end if;
 
-        N := Self.Nic.unmarshal (Local_Buf, Src, Dst, Raw);
+        N := Self.Nic.unmarshal (Local_Buf, Raw);
         if N < 2 then --@TODO
             Self.Nic.free (Local_Buf);
             From := No_Address;
