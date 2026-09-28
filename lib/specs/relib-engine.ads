@@ -21,8 +21,6 @@ package relib.engine with SPARK_Mode => On is
     procedure wait_for_packet (self : in out Engine; timeout : int := -1; isUp : out Boolean) is abstract;
     procedure recv (self : in out Engine; from : out MAC; prot : out EthProtocol; data : out Storage_Array; code : out Integer) is abstract;
 
-    --  Returns the hardware (MAC) address assigned to this engine.
-    --  Each concrete engine must override this.
     function get_mac (self : Engine) return MAC is abstract;
 
 end relib.engine;

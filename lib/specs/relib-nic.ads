@@ -1,11 +1,14 @@
+with relib.engine;
 with System;
 with obslib;
 with obslib.observed;
 with obslib.observer;
-with relib.engine;
 with System.Storage_Elements; use System.Storage_Elements;
 with Interfaces; use Interfaces;
 with relib.ethernet; use relib.ethernet;
+
+generic
+    type Engine is new relib.engine.Engine with private;
 package relib.nic is
     -- Statistics
     package stats is
@@ -80,12 +83,12 @@ package relib.nic is
         limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
             addr         : PhysicalAddress;
             buffer       : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-            eng          : Engine_Access;
+            eng          : Engine;
             Rx_Task      : Receive_Data_Task;
             Stats        : relib.nic.stats.Statistics;
         end record;
 
-    procedure init (self : in out NIC; eng : Engine_Access);
+    procedure init (self : in out NIC);
     procedure close (self : in out NIC);
 
     function send (self : in out NIC; dst : in PhysicalAddress; prot : in ProtocolNumber; data : in Storage_Array) return Integer;

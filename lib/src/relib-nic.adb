@@ -28,9 +28,8 @@ package body relib.nic is
         end Statistics;
     end stats;
 
-    procedure init (self : in out NIC; eng : Engine_Access) is
+    procedure init (self : in out NIC) is
     begin
-        self.eng := eng;
         self.eng.open;
         self.addr := self.eng.get_mac;
 
@@ -94,7 +93,7 @@ package body relib.nic is
         end if;
 
         Dst  := relib.messages.Broadcast.Paddr;
-        Prot := PROTO;
+        Prot := relib.ethernet.PROTO;
 
         self.eng.send (Dst, Prot, Buf.Data, Result);
 

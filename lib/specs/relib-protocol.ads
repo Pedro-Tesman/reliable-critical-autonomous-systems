@@ -1,11 +1,14 @@
 with obslib;
 with obslib.observer;
 with obslib.observed;
+with relib.Nic;
 with relib.messages; use relib.messages;
-with relib.nic; use relib.nic;
 with System.Storage_Elements; use System.Storage_Elements;
 with relib.ethernet; use relib.ethernet;
 
+generic
+    with package nic is new relib.nic (<>);
+    use nic;
 package relib.protocol is
     -- Type herritage
     subtype FrameBuffer_Access is NIC.FrameBuffer_Access;
@@ -28,10 +31,10 @@ package relib.protocol is
     Max_Observers : constant Positive := Default_Max_Observers;
 
     -- Protocol
-    type Protocol is limited new relib.nic.Observer with private;
+    type Protocol is limited new nic.Observer with private;
 
     -- TODO to constructize/destructize
-    procedure Init (Self : in out Protocol; Eng : relib.nic.Engine_Access);
+    procedure Init (Self : in out Protocol);
     procedure Close (Self : in out Protocol);
 
     function Send
@@ -55,7 +58,7 @@ package relib.protocol is
 
 private
 
-    subtype NIC_Device is relib.nic.NIC
+    subtype NIC_Device is nic.NIC
       (Max_Observers => Default_Max_Observers,
        Buffer_Size   => Default_Buffer_Size);
 
@@ -65,7 +68,7 @@ private
 		 Condition : in     ProtocolNumber;
 		 Data      : in     FrameBuffer_Access);
 
-    type Protocol is limited new relib.nic.Observer with record
+    type Protocol is limited new nic.Observer with record
         Nic : NIC_Device_Access;
     end record;
 

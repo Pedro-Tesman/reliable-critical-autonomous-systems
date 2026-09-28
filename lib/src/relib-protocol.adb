@@ -3,11 +3,10 @@ package body relib.protocol is
     -- package global, 'flavour' static
     Shared_Observed : Proto_Observed.Conditionally_Data_Observed (Max_Observers);
 
-    procedure Init (Self : in out Protocol; Eng : relib.nic.Engine_Access) is
+    procedure Init (Self : in out Protocol) is
     begin
-        Self.Nic := new NIC_Device;
         Self.Nic.Attach (Self'Unchecked_Access, PROTO);
-        Self.Nic.Init (Eng);
+        Self.Nic.Init;
     end Init;
 
     procedure Close (Self : in out Protocol) is
@@ -62,7 +61,7 @@ package body relib.protocol is
         N           : Integer;
         Payload_Len : Integer;
     begin
-        if Self.Nic = null or else Local_Buf = null then
+        if Local_Buf = null then
             From := No_Address;
             return -1;
         end if;
