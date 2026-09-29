@@ -7,8 +7,9 @@ with Interfaces.C;            use Interfaces.C;
 with System.Storage_Elements; use System.Storage_Elements;
 
 with relib.communicator;
-with relib.message;
 with relib.protocol;
+with relib.nic;
+with relib.messages;
 with relib.engine.NetEngine;
 with relib.engine.IPCEngine;
 
@@ -34,13 +35,20 @@ procedure Main is
     Off_Src  : constant Storage_Offset := 1;
     Off_Dst  : constant Storage_Offset := 2;
 
-    -- Variáveis
-    Net_Comm   : aliased relib.communicator.Communicator;
-    IPC_Comm   : aliased relib.communicator.Communicator;
-    My_Net_Eng : aliased relib.engine.NetEngine.NetEngine;
-    My_IPC_Eng : aliased relib.engine.IPCEngine.IPCEngine;
+    -- Instanciações genéricas
+    package Net_NIC_Pkg is new relib.nic (Engine => relib.engine.NetEngine.NetEngine);
+    package Net_Proto_Pkg is new relib.protocol (nic => Net_NIC_Pkg);
+    package Net_Comm_Pkg is new relib.communicator (Protocol => Net_Proto_Pkg);
 
-    My_Port : constant relib.protocol.Address := (Paddr => (others => 0), Port_Num => 0);
+    package IPC_Pkg is new relib.engine.IPCEngine (N_Proc => Interfaces.C.int (N_IPC));
+    package IPC_NIC_Pkg is new relib.nic (Engine => IPC_Pkg.IPCEngine);
+    package IPC_Proto_Pkg is new relib.protocol (nic => IPC_NIC_Pkg);
+    package IPC_Comm_Pkg is new relib.communicator (Protocol => IPC_Proto_Pkg);
+
+    Net_Comm   : Net_Comm_Pkg.Communicator;
+    IPC_Comm   : IPC_Comm_Pkg.Communicator;
+
+    My_Port : constant relib.messages.Address := (Paddr => (others => 0), Port_Num => 0);
 
     VM_ID : Integer := 1;
 
@@ -53,7 +61,7 @@ procedure Main is
         task Worker_1;
         task body Worker_1 is
             Msg : Storage_Array (0 .. 30);
-            From : relib.protocol.Address;
+            From : relib.messages.Address;
         begin
             loop
                 if Net_Comm.Receive (Msg, From) then
@@ -73,7 +81,7 @@ procedure Main is
         task Worker_2;
         task body Worker_2 is
             Msg : Storage_Array (0 .. 30);
-            From : relib.protocol.Address;
+            From : relib.messages.Address;
         begin
             loop
                 if IPC_Comm.Receive (Msg, From) then
@@ -98,7 +106,7 @@ procedure Main is
 
     procedure Sensor_Loop is
         Msg : Storage_Array (0 .. 30);
-        From : relib.protocol.Address;
+        From : relib.messages.Address;
     begin
         Put_Line ("Sensor (VM" & Integer'Image (VM_ID) & ") inicializado.");
         if VM_ID = 1 then
@@ -179,8 +187,6 @@ begin
         return;
     end if;
 
-    My_IPC_Eng.nproc := int (N_IPC);
-
     pid := fork;
     if pid < 0 then
         Put_Line ("ERRO: fork falhou");
@@ -189,12 +195,12 @@ begin
 
     if pid > 0 then
         -- PROCESSO PAI: RCU
-        Net_Comm.Init (Addr => My_Port, Eng => My_Net_Eng'Unchecked_Access);
-        IPC_Comm.Init (Addr => My_Port, Eng => My_IPC_Eng'Unchecked_Access);
+        Net_Comm.Init (Addr => My_Port);
+        IPC_Comm.Init (Addr => My_Port);
         RCU_Loop;
     else
         -- PROCESSO FILHO: SENSOR
-        IPC_Comm.Init (Addr => My_Port, Eng => My_IPC_Eng'Unchecked_Access);
+        IPC_Comm.Init (Addr => My_Port);
         Sensor_Loop;
     end if;
 

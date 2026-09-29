@@ -7,9 +7,11 @@ with Interfaces;              use Interfaces;
 with relib.ethernet;
 with System.Storage_Elements; use System.Storage_Elements;
 
-with relib.communicator; use relib.communicator;
+with relib.communicator;
 with relib.protocol;
+with relib.nic;
 with relib.engine.NetEngine;
+with relib.messages;
 
 procedure Main is
 
@@ -20,11 +22,15 @@ procedure Main is
     -- Barrier for enforcing a cooler sync
     Barrier_Marker : constant Storage_Element := 16#AA#;
 
-    Comm        : relib.communicator.Communicator;
-    My_Engine   : aliased relib.engine.NetEngine.NetEngine;
-    My_Port     : constant relib.protocol.Address :=
+    -- Instanciação da cadeia de templates
+    package Net_NIC_Pkg is new relib.nic (Engine => relib.engine.NetEngine.NetEngine);
+    package Net_Proto_Pkg is new relib.protocol (nic => Net_NIC_Pkg);
+    package Net_Comm_Pkg is new relib.communicator (Protocol => Net_Proto_Pkg);
+
+    Comm        : Net_Comm_Pkg.Communicator;
+    My_Port     : constant relib.messages.Address :=
        (Paddr => (others => 0), Port_Num => 0);
-    Sender_Port : relib.protocol.Address;
+    Sender_Port : relib.messages.Address;
 
     Tx_Msg : Storage_Array (0 .. 30);
     Rx_Msg : Storage_Array (0 .. 30);
@@ -35,7 +41,7 @@ procedure Main is
     T_End   : Time;
     RTT_Us  : Integer;
 
-    Stats : relib.communicator.Statistics_Snapshot;
+    Stats : Net_Comm_Pkg.Statistics_Snapshot;
     VM_ID : Integer := 1;
 
     Max_Log_Lines : constant := 256;
@@ -73,7 +79,7 @@ procedure Main is
         return (1 => H1, 2 => H2);
     end Byte_To_Hex;
 
-    function MAC_To_String (A : relib.ethernet.Address) return String is
+    function MAC_To_String (A : relib.ethernet.PhysicalAddress) return String is
     begin
         return
            Byte_To_Hex (A (0)) & ":" & Byte_To_Hex (A (1)) & ":"
@@ -116,7 +122,7 @@ procedure Main is
 
     -- Receive to reject residual HELLO's
     function Receive_Ring
-       (Msg : out Storage_Array; From : out relib.protocol.Address)
+       (Msg : out Storage_Array; From : out relib.messages.Address)
         return Boolean
     is
         Got : Boolean;
@@ -146,7 +152,7 @@ begin
     Put_Line ("===  TEST 4 (RCU <-> RCU direct ping) ===");
     Put_Line ("========================================");
 
-    Comm.Init (Addr => My_Port, Eng => My_Engine'Unchecked_Access);
+    Comm.Init (Addr => My_Port);
 
     Put_Line ("[INIT] :: Aguardando barreira de sincronizacao (all-to-all)...");
     Barrier_Wait;

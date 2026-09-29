@@ -189,7 +189,7 @@ package body relib.engine.IPCEngine is
                 R.hdr.w_seq := 0;
 
                 key := ftok (c_path'Address, 3);
-                for I in 1 .. Integer (self.nproc) loop
+                for I in 1 .. Integer (N_Proc) loop
                     ret := msgget (key + int (I), Perm);
                     if ret >= 0 then
                         ret := msgctl (ret, IPC_RMID, System.Null_Address);
@@ -216,13 +216,13 @@ package body relib.engine.IPCEngine is
             Unlock (self.semid, Sem_Ring);
         end;
 
-        if self.id < 1 or else self.id > self.nproc then
+        if self.id < 1 or else self.id > N_Proc then
             return;  --  more processes than the medium was sized for
         end if;
 
         -- message queue creation
         key := ftok (c_path'Address, 3);
-        for I in 1 .. Integer (self.nproc) loop
+        for I in 1 .. Integer (N_Proc) loop
             self.mqids (I) := msgget (key + int (I), IPC_CREAT + Perm);
             if self.mqids (I) < 0 then
                 return;
@@ -267,7 +267,7 @@ package body relib.engine.IPCEngine is
         ann.id := self.id;
         ann.pid := self.pid;
         ann.efd := self.event_fd;
-        for I in 1 .. Integer (self.nproc) loop
+        for I in 1 .. Integer (N_Proc) loop
             if int (I) /= self.id then
                 ret := msgsnd (self.mqids (I), ann'Address, Ann_Payload, 0);
                 if ret < 0 then
@@ -276,7 +276,7 @@ package body relib.engine.IPCEngine is
             end if;
         end loop;
 
-        for I in 1 .. Integer (self.nproc) - 1 loop
+        for I in 1 .. Integer (N_Proc) - 1 loop
             got :=
                msgrcv
                   (self.mqids (Integer (self.id)),
@@ -284,7 +284,7 @@ package body relib.engine.IPCEngine is
                    Ann_Payload,
                    0,
                    0);
-            if got /= Ann_Payload or else ann.id < 1 or else ann.id > self.nproc
+            if got /= Ann_Payload or else ann.id < 1 or else ann.id > N_Proc
             then
                 return;
             end if;
@@ -320,7 +320,7 @@ package body relib.engine.IPCEngine is
             ret := shmctl (self.shmid, IPC_RMID, System.Null_Address);
         end if;
 
-        for I in 1 .. Integer (self.nproc) loop
+        for I in 1 .. Integer (N_Proc) loop
             if self.mqids (I) >= 0 then
                 ret := msgctl (self.mqids (I), IPC_RMID, System.Null_Address);
             end if;
@@ -359,7 +359,7 @@ package body relib.engine.IPCEngine is
             Unlock (self.semid, Sem_Ring);
         end;
 
-        for I in 1 .. Integer (self.nproc) loop
+        for I in 1 .. Integer (N_Proc) loop
             if self.efids (I) >= 0 then
                 if write (self.efids (I), one'Address, 8) = 8 then
                     null;

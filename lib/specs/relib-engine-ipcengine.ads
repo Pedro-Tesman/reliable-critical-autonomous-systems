@@ -1,6 +1,9 @@
 with relib.ethernet; use relib.ethernet;
+with Interfaces.C; use Interfaces.C;
 
-package relib.Engine.IPCEngine with SPARK_Mode => On is
+generic
+    N_Proc : int := 3;
+package relib.engine.IPCEngine with SPARK_Mode => On is
     pragma Elaborate_Body;
 
     npos      : constant := 256;   --  slots of the circular queue
@@ -10,7 +13,6 @@ package relib.Engine.IPCEngine with SPARK_Mode => On is
     type Queue_array is array (1 .. Max_Nproc) of int;
     type Efd_array is array (1 .. Max_Nproc) of int;
     type IPCEngine is new Engine with record
-        nproc    : int := 3;       --  processes sharing the medium
         e_mac    : MAC;
         dest_mac : MAC := (others => 0);
 

@@ -8,7 +8,8 @@ with System.Storage_Elements; use System.Storage_Elements;
 with relib.engine.IPCEngine;
 with relib.communicator;
 with relib.protocol;
-with relib.message;
+with relib.nic;
+with relib.messages;
 
 procedure main is
 
@@ -30,8 +31,13 @@ procedure main is
     Off_From : constant Storage_Offset := 1;
     Off_To   : constant Storage_Offset := 2;
 
-    Comm  : relib.communicator.Communicator;
-    My_Engine : aliased relib.engine.IPCEngine.IPCEngine;
+    -- Instanciação genérica
+    package IPC_Pkg is new relib.engine.IPCEngine (N_Proc => Interfaces.C.int (N));
+    package IPC_NIC_Pkg is new relib.nic (Engine => IPC_Pkg.IPCEngine);
+    package IPC_Proto_Pkg is new relib.protocol (nic => IPC_NIC_Pkg);
+    package IPC_Comm_Pkg is new relib.communicator (Protocol => IPC_Proto_Pkg);
+
+    Comm  : IPC_Comm_Pkg.Communicator;
     My_Id : Natural := 1;
 
     function Img (V : Integer) return String is
@@ -61,7 +67,7 @@ procedure main is
 
     pid  : int;
     Msg  : Storage_Array (0 .. 30);
-    From : relib.protocol.Address;
+    From : relib.messages.Address;
 
     Pings     : Natural := 0;
     Pongs     : Natural := 0;
@@ -87,11 +93,7 @@ begin
         end if;
     end loop;
 
-    My_Engine.nproc := int (N);
-
-    Comm.Init ((Paddr    => (others => 0),
-                Port_Num => 0),
-               My_Engine'Unchecked_Access);
+    Comm.Init (Addr => (Paddr => (others => 0), Port_Num => 0));
 
     Put_Line (Tag & "no ar: pid=" & Img (Integer (getpid)));
 
