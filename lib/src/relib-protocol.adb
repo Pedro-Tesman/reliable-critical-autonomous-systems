@@ -5,14 +5,14 @@ package body relib.protocol is
 
     procedure Init (Self : in out Protocol) is
     begin
-        Self.Nic.Attach (Self'Unchecked_Access, PROTO);
+        Self.Nic.Attach (Self'Unchecked_Access, PROTO_INTERNAL);
         Self.Nic.Init;
     end Init;
 
     procedure Close (Self : in out Protocol) is
     begin
         if Self.Nic /= null then
-            Self.Nic.Detach (Self'Unchecked_Access, PROTO);
+            Self.Nic.Detach (Self'Unchecked_Access, PROTO_INTERNAL);
             Self.Nic.close;
             Self.Nic := null;
         end if;

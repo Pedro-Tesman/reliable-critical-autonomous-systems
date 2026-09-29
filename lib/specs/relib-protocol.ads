@@ -63,10 +63,10 @@ private
        Buffer_Size   => Default_Buffer_Size);
 
     type NIC_Device_Access is access all NIC_Device;
-	overriding procedure Update
+    overriding procedure Update
       (Self      : in out Protocol;
-		 Condition : in     ProtocolNumber;
-		 Data      : in     FrameBuffer_Access);
+       Condition : in     ProtocolNumber;
+       Data      : in     FrameBuffer_Access);
 
     type Protocol is limited new nic.Observer with record
         Nic : NIC_Device_Access;

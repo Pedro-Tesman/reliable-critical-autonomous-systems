@@ -93,7 +93,7 @@ package body relib.nic is
         end if;
 
         Dst  := relib.messages.Broadcast.Paddr;
-        Prot := relib.ethernet.PROTO;
+        Prot := relib.ethernet.PROTO_INTERNAL;
 
         self.eng.send (Dst, Prot, Buf.Data, Result);
 
