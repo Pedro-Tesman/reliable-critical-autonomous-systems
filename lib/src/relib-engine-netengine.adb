@@ -161,11 +161,12 @@ package body relib.engine.NetEngine is
 
     overriding procedure recv (self : in out NetEngine; from : out MAC; prot : out EthProtocol; data : out Storage_Array; code : out Integer) is
         raw : Natural;
+        incoming : Storage_Array (0 .. Storage_Offset (data'Length - 1));
     begin
         from := (others => 0);
         prot := EthProtocol'First;
 
-        code := Integer (recvfrom (self.fd, data'Address, data'Length, 0, System.Null_Address, System.Null_Address));
+        code := Integer (recvfrom (self.fd, incoming'Address, data'Length, 0, System.Null_Address, System.Null_Address));
 
         --  nothing was read (EAGAIN on the non blocking socket) or the frame
         --  is shorter than an ethernet header: data holds no header to parse.
@@ -174,15 +175,14 @@ package body relib.engine.NetEngine is
         end if;
 
         for I in Storage_Offset (0) .. Storage_Offset (5) loop
-            from (I) := data (data'First + I + 6);
+            from (I) := incoming (incoming'First + I + 6);
         end loop;
 
-        --  EthProtocol starts at 16#0600#: converting a smaller ethertype
-        --  (an 802.3 length field, or junk) would raise Constraint_Error.
-        raw := Natural (data (data'First + 12)) * 256
-               + Natural (data (data'First + 13));
+        raw := Natural (incoming (incoming'First + 12)) * 256
+               + Natural (incoming (incoming'First + 13));
         if raw >= Natural (EthProtocol'First) then
             prot := EthProtocol (raw);
         end if;
+        data := incoming (Storage_Offset (incoming'First + 14) .. incoming'Last);
     end recv;
 end relib.engine.NetEngine;

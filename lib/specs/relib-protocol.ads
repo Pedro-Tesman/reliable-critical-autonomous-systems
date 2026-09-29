@@ -69,7 +69,7 @@ private
        Data      : in     FrameBuffer_Access);
 
     type Protocol is limited new nic.Observer with record
-        Nic : NIC_Device_Access;
+        Nic : NIC_Device;
     end record;
 
 end relib.protocol;

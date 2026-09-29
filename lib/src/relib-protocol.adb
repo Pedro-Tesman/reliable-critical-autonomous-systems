@@ -11,11 +11,8 @@ package body relib.protocol is
 
     procedure Close (Self : in out Protocol) is
     begin
-        if Self.Nic /= null then
-            Self.Nic.Detach (Self'Unchecked_Access, PROTO_INTERNAL);
-            Self.Nic.close;
-            Self.Nic := null;
-        end if;
+        Self.Nic.Detach (Self'Unchecked_Access, PROTO_INTERNAL);
+        Self.Nic.close;
     end Close;
 
     function Send
@@ -25,10 +22,6 @@ package body relib.protocol is
     is
         Buf        : FrameBuffer_Access;
     begin
-        if Self.Nic = null then
-            return -1;
-        end if;
-
         Buf := Self.Nic.alloc (Message'Size);
         if Buf = null then
             return -1;
@@ -39,7 +32,7 @@ package body relib.protocol is
             for Msg'Address use Buf.Data'Address;
         begin
             Msg.origin := Broadcast;
-            Msg.data := Payload;
+            Msg.data (0 .. Payload'Length - 1) := Payload;
         end;
 
         declare
@@ -83,7 +76,7 @@ package body relib.protocol is
             for Msg'Address use Buf.Data'Address;
         begin
             From := Msg.origin;
-            Payload := Msg.data;
+            Payload := Msg.data (0 .. Payload'Length - 1);
         end;
 
         Payload_Len := Payload'Length;
@@ -122,17 +115,12 @@ package body relib.protocol is
         end;
 
         if not Shared_Observed.Notify (Dst_Port, Data) then
-            if Self.Nic /= null then
                 Self.Nic.free (Local_Buf);
-            end if;
         end if;
     end Update;
 
     function Statistics (Self : in out Protocol) return Statistics_Snapshot is
     begin
-        if Self.Nic = null then
-            return (others => 0);
-        end if;
         return Self.Nic.Statistics;
     end Statistics;
 
