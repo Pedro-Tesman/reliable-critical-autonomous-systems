@@ -1,6 +1,6 @@
 with Interfaces.C; use Interfaces.C;
 with relib.messages;
-with Ada.Text_IO;
+
 
 package body relib.nic is
     package body stats is
@@ -31,9 +31,7 @@ package body relib.nic is
 
     procedure init (self : in out NIC) is
     begin
-        Ada.Text_IO.Put_Line ("DEBUG: Calling IPCEngine.open"); Ada.Text_IO.Flush;
         self.eng.open;
-        Ada.Text_IO.Put_Line ("DEBUG: Finished IPCEngine.open"); Ada.Text_IO.Flush;
         self.addr := self.eng.get_mac;
 
         for I in self.buffer'Range loop

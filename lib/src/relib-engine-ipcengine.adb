@@ -1,7 +1,7 @@
 with Ada.Text_IO; use Ada.Text_IO;
-with Interfaces; use Interfaces;
-with IPC;        use IPC;
-with RawSockets; use RawSockets;
+with Interfaces;  use Interfaces;
+with IPC;         use IPC;
+with RawSockets;  use RawSockets;
 
 package body relib.engine.IPCEngine is
     Magic_Word : constant Unsigned_32 := 16#5245_4C42#;  --  "RELB"
@@ -21,7 +21,7 @@ package body relib.engine.IPCEngine is
 
     type Slot is record
         origin_pid : int;
-        isout        : Boolean;
+        isout      : Boolean;
         frame      : Storage_Array (0 .. Frame_Max - 1);
     end record;
     pragma Convention (C, Slot);
@@ -36,11 +36,8 @@ package body relib.engine.IPCEngine is
 
     Ring_Bytes : constant size_t := size_t (Ring'Max_Size_In_Storage_Elements);
 
-    ---------------------------------------------------------------------------
-    --  Announcement exchanged through the System V message queues.
-    ---------------------------------------------------------------------------
     type Ann_Msg is record
-        mtype : long;   --  mandatory, must be > 0
+        mtype : long;   -- must be > 0
         id    : int;
         pid   : int;
         efd   : int;    --  the eventfd number in the sender's fd table
@@ -49,10 +46,6 @@ package body relib.engine.IPCEngine is
 
     Ann_Payload : constant size_t := size_t (3 * (int'Size / 8));
 
-    ---------------------------------------------------------------------------
-    --  pidfd_open/pidfd_getfd (Linux >= 5.6) have no glibc wrapper on older
-    --  distributions, so they are reached through syscall(2) directly.
-    ---------------------------------------------------------------------------
     SYS_pidfd_open  : constant := 434;
     SYS_pidfd_getfd : constant := 438;
 
@@ -78,9 +71,6 @@ package body relib.engine.IPCEngine is
             begin
                 if R = 0 then
                     exit;
-                else
-                    Put_Line ("DEBUG: Lock DoOp failed, R=" & R'Image);
-                    Flush;
                 end if;
             end;
         end loop;                             --  retry on EINTR
@@ -98,18 +88,27 @@ package body relib.engine.IPCEngine is
     function Hex_Value (C : Character) return Unsigned_8 is
     begin
         case C is
-            when '0' .. '9' => return Unsigned_8 (Character'Pos (C) - Character'Pos ('0'));
-            when 'a' .. 'f' => return Unsigned_8 (Character'Pos (C) - Character'Pos ('a') + 10);
-            when 'A' .. 'F' => return Unsigned_8 (Character'Pos (C) - Character'Pos ('A') + 10);
-            when others     => raise Constraint_Error;
+            when '0' .. '9' =>
+                return Unsigned_8 (Character'Pos (C) - Character'Pos ('0'));
+
+            when 'a' .. 'f' =>
+                return
+                   Unsigned_8 (Character'Pos (C) - Character'Pos ('a') + 10);
+
+            when 'A' .. 'F' =>
+                return
+                   Unsigned_8 (Character'Pos (C) - Character'Pos ('A') + 10);
+
+            when others     =>
+                raise Constraint_Error;
         end case;
     end Hex_Value;
 
     function Read_MAC (Iface : String) return MAC is
-        Path : constant String := "/sys/class/net/" & Iface & "/address";
-        File : File_Type;
-        Line : String (1 .. 64);
-        Last : Natural;
+        Path   : constant String := "/sys/class/net/" & Iface & "/address";
+        File   : File_Type;
+        Line   : String (1 .. 64);
+        Last   : Natural;
         Result : MAC := (others => 0);
         Idx    : Natural := Line'First;
         Byte_I : Natural := 0;
@@ -129,10 +128,11 @@ package body relib.engine.IPCEngine is
                 Hi : constant Unsigned_8 := Hex_Value (Line (Idx));
                 Lo : constant Unsigned_8 := Hex_Value (Line (Idx + 1));
             begin
-                Result (Storage_Offset (Byte_I)) := Storage_Element ((Hi * 16) + Lo);
+                Result (Storage_Offset (Byte_I)) :=
+                   Storage_Element ((Hi * 16) + Lo);
             end;
 
-            Idx    := Idx + 2;
+            Idx := Idx + 2;
             Byte_I := Byte_I + 1;
         end loop;
 
@@ -177,16 +177,9 @@ package body relib.engine.IPCEngine is
         else
             self.semid := semget (key, N_Sems, IPC_CREAT + Perm);
             if self.semid < 0 then
-                Put_Line ("DEBUG: IPCEngine.open failed at semget");
-                Put_Line ("DEBUG: IPCEngine.open failed at line 172");
-                Flush;
                 return;
             end if;
-            --  semget cannot create and initialize atomically: wait until the
-            --  creator has published the initial values (a held mutex also
-            --  reads as 0, hence the bounded wait).
-            while semctl (self.semid, int (Sem_Reg), GETVAL, 0) = 0
-            loop
+            while semctl (self.semid, int (Sem_Reg), GETVAL, 0) = 0 loop
                 delay 0.001;
             end loop;
         end if;
@@ -229,8 +222,7 @@ package body relib.engine.IPCEngine is
         end;
 
         if self.id < 1 or else self.id > N_Proc then
-            Put_Line ("DEBUG: IPCEngine.open failed at N_Proc limit");
-            return;  --  more processes than the medium was sized for
+            return;
         end if;
 
         -- message queue creation
@@ -238,9 +230,6 @@ package body relib.engine.IPCEngine is
         for I in 1 .. Integer (N_Proc) loop
             self.mqids (I) := msgget (key + int (I), IPC_CREAT + Perm);
             if self.mqids (I) < 0 then
-                Put_Line ("DEBUG: IPCEngine.open failed at msgget");
-                Put_Line ("DEBUG: IPCEngine.open failed at line 231");
-                Flush;
                 return;
             end if;
         end loop;
@@ -248,19 +237,20 @@ package body relib.engine.IPCEngine is
         -- epoll
         self.epoll_fd := epoll_create1 (0);
         if self.epoll_fd < 0 then
-            Put_Line ("DEBUG: IPCEngine.open failed at epoll_create1");
-            Put_Line ("DEBUG: IPCEngine.open failed at line 239");
-            Flush;
             return;
         end if;
 
-        self.event_fd := eventfd (0, int (Unsigned_32 (EFD_SEMAPHORE) or Unsigned_32 (EFD_NONBLOCK)));
+        self.event_fd :=
+           eventfd
+              (0,
+               int
+                  (Unsigned_32 (EFD_SEMAPHORE) or Unsigned_32 (EFD_NONBLOCK)));
 
-        self.stop_fd := eventfd (0,
+        self.stop_fd :=
+           eventfd
+              (0,
                int (Unsigned_32 (EFD_CLOEXEC) or Unsigned_32 (EFD_NONBLOCK)));
         if self.stop_fd < 0 then
-            Put_Line ("DEBUG: IPCEngine.open failed at line 247");
-            Flush;
             return;
         end if;
 
@@ -268,20 +258,18 @@ package body relib.engine.IPCEngine is
         ev.events := EPOLLIN or EPOLLET;
         ev.fd := self.event_fd;
         ev.pad := 0;
-        if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.event_fd, ev'Access) < 0
+        if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.event_fd, ev'Access)
+           < 0
         then
-            Put_Line ("DEBUG: IPCEngine.open failed at line 256");
-            Flush;
             return;
         end if;
 
         ev.events := EPOLLIN;
         ev.fd := self.stop_fd;
         ev.pad := 0;
-        if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.stop_fd, ev'Access) < 0
+        if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.stop_fd, ev'Access)
+           < 0
         then
-            Put_Line ("DEBUG: IPCEngine.open failed at line 264");
-            Flush;
             return;
         end if;
 
@@ -296,8 +284,6 @@ package body relib.engine.IPCEngine is
             if int (I) /= self.id then
                 ret := msgsnd (self.mqids (I), ann'Address, Ann_Payload, 0);
                 if ret < 0 then
-                    Put_Line ("DEBUG: IPCEngine.open failed at line 278");
-                    Flush;
                     return;
                 end if;
             end if;
@@ -313,26 +299,17 @@ package body relib.engine.IPCEngine is
                    0);
             if got /= Ann_Payload or else ann.id < 1 or else ann.id > N_Proc
             then
-                Put_Line ("DEBUG: IPCEngine.open failed at msgrcv validation: got=" & got'Image & ", ann.id=" & ann.id'Image);
-                Put_Line ("DEBUG: IPCEngine.open failed at line 294");
-                Flush;
                 return;
             end if;
 
             pfd := int (syscall (SYS_pidfd_open, long (ann.pid), 0, 0));
             if pfd < 0 then
-                Put_Line ("DEBUG: IPCEngine.open failed at pidfd_open");
-                Put_Line ("DEBUG: IPCEngine.open failed at line 300");
-                Flush;
                 return;
             end if;
             self.efids (Integer (ann.id)) :=
                int (syscall (SYS_pidfd_getfd, long (pfd), long (ann.efd), 0));
             ret := close (pfd);
             if self.efids (Integer (ann.id)) < 0 then
-                Put_Line ("DEBUG: IPCEngine.open failed at pidfd_getfd");
-                Put_Line ("DEBUG: IPCEngine.open failed at line 307");
-                Flush;
                 return;
             end if;
         end loop;
@@ -371,9 +348,9 @@ package body relib.engine.IPCEngine is
         data : in Storage_Array;
         code : out Integer)
     is
-        one   : aliased Unsigned_64 := 1;
-        idx   : Integer;
-        outs  : Boolean;
+        one  : aliased Unsigned_64 := 1;
+        idx  : Integer;
+        outs : Boolean;
     begin
         code := -1;
         if self.shmem = System.Null_Address then
@@ -406,7 +383,8 @@ package body relib.engine.IPCEngine is
         code := 1;
     end send;
 
-    overriding procedure wait_for_packet
+    overriding
+    procedure wait_for_packet
        (self : in out IPCEngine; timeout : int := -1; isUp : out Boolean)
     is
         events : array (1 .. 2) of epoll_event;
@@ -480,7 +458,8 @@ package body relib.engine.IPCEngine is
         code := Integer (n);
     end recv;
 
-    overriding function Get_MAC (self : IPCEngine) return MAC is
+    overriding
+    function Get_MAC (self : IPCEngine) return MAC is
     begin
         return self.e_mac;
     end Get_MAC;

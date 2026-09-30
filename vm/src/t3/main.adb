@@ -51,7 +51,6 @@ procedure main is
 
     function Tag return String is ("[p" & Img (My_Id) & "] ");
 
-    -- (Comm, Emit, and state variables are declared after fork)
 begin
     --  Nada de Put_Line antes do fork: o buffer do Text_IO seria duplicado
     --  nos filhos.  Tambem nao existe nenhuma task ainda, o que torna o fork
