@@ -66,7 +66,7 @@ package body relib.protocol is
             return -1;
         end if;
 
-        if Payload'Length < Raw'Length then
+        if Payload'Length > Raw'Length then
             Self.Nic.free (Local_Buf);
             return -1;
         end if;

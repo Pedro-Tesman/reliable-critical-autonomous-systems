@@ -73,7 +73,16 @@ package body relib.engine.IPCEngine is
     begin
         loop
             exit when semid < 0;              --  nothing to lock on
-            exit when DoOp (semid, num, -1, SEM_UNDO) = 0;
+            declare
+                R : constant int := DoOp (semid, num, -1, SEM_UNDO);
+            begin
+                if R = 0 then
+                    exit;
+                else
+                    Put_Line ("DEBUG: Lock DoOp failed, R=" & R'Image);
+                    Flush;
+                end if;
+            end;
         end loop;                             --  retry on EINTR
     end Lock;
 
@@ -168,6 +177,9 @@ package body relib.engine.IPCEngine is
         else
             self.semid := semget (key, N_Sems, IPC_CREAT + Perm);
             if self.semid < 0 then
+                Put_Line ("DEBUG: IPCEngine.open failed at semget");
+                Put_Line ("DEBUG: IPCEngine.open failed at line 172");
+                Flush;
                 return;
             end if;
             --  semget cannot create and initialize atomically: wait until the
@@ -217,6 +229,7 @@ package body relib.engine.IPCEngine is
         end;
 
         if self.id < 1 or else self.id > N_Proc then
+            Put_Line ("DEBUG: IPCEngine.open failed at N_Proc limit");
             return;  --  more processes than the medium was sized for
         end if;
 
@@ -225,6 +238,9 @@ package body relib.engine.IPCEngine is
         for I in 1 .. Integer (N_Proc) loop
             self.mqids (I) := msgget (key + int (I), IPC_CREAT + Perm);
             if self.mqids (I) < 0 then
+                Put_Line ("DEBUG: IPCEngine.open failed at msgget");
+                Put_Line ("DEBUG: IPCEngine.open failed at line 231");
+                Flush;
                 return;
             end if;
         end loop;
@@ -232,6 +248,9 @@ package body relib.engine.IPCEngine is
         -- epoll
         self.epoll_fd := epoll_create1 (0);
         if self.epoll_fd < 0 then
+            Put_Line ("DEBUG: IPCEngine.open failed at epoll_create1");
+            Put_Line ("DEBUG: IPCEngine.open failed at line 239");
+            Flush;
             return;
         end if;
 
@@ -240,6 +259,8 @@ package body relib.engine.IPCEngine is
         self.stop_fd := eventfd (0,
                int (Unsigned_32 (EFD_CLOEXEC) or Unsigned_32 (EFD_NONBLOCK)));
         if self.stop_fd < 0 then
+            Put_Line ("DEBUG: IPCEngine.open failed at line 247");
+            Flush;
             return;
         end if;
 
@@ -249,6 +270,8 @@ package body relib.engine.IPCEngine is
         ev.pad := 0;
         if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.event_fd, ev'Access) < 0
         then
+            Put_Line ("DEBUG: IPCEngine.open failed at line 256");
+            Flush;
             return;
         end if;
 
@@ -257,6 +280,8 @@ package body relib.engine.IPCEngine is
         ev.pad := 0;
         if epoll_ctl (self.epoll_fd, EPOLL_CTL_ADD, self.stop_fd, ev'Access) < 0
         then
+            Put_Line ("DEBUG: IPCEngine.open failed at line 264");
+            Flush;
             return;
         end if;
 
@@ -271,6 +296,8 @@ package body relib.engine.IPCEngine is
             if int (I) /= self.id then
                 ret := msgsnd (self.mqids (I), ann'Address, Ann_Payload, 0);
                 if ret < 0 then
+                    Put_Line ("DEBUG: IPCEngine.open failed at line 278");
+                    Flush;
                     return;
                 end if;
             end if;
@@ -286,17 +313,26 @@ package body relib.engine.IPCEngine is
                    0);
             if got /= Ann_Payload or else ann.id < 1 or else ann.id > N_Proc
             then
+                Put_Line ("DEBUG: IPCEngine.open failed at msgrcv validation: got=" & got'Image & ", ann.id=" & ann.id'Image);
+                Put_Line ("DEBUG: IPCEngine.open failed at line 294");
+                Flush;
                 return;
             end if;
 
             pfd := int (syscall (SYS_pidfd_open, long (ann.pid), 0, 0));
             if pfd < 0 then
+                Put_Line ("DEBUG: IPCEngine.open failed at pidfd_open");
+                Put_Line ("DEBUG: IPCEngine.open failed at line 300");
+                Flush;
                 return;
             end if;
             self.efids (Integer (ann.id)) :=
                int (syscall (SYS_pidfd_getfd, long (pfd), long (ann.efd), 0));
             ret := close (pfd);
             if self.efids (Integer (ann.id)) < 0 then
+                Put_Line ("DEBUG: IPCEngine.open failed at pidfd_getfd");
+                Put_Line ("DEBUG: IPCEngine.open failed at line 307");
+                Flush;
                 return;
             end if;
         end loop;

@@ -60,6 +60,7 @@ Testing/
 .cache/
 __pycache__/
 log/
+.vscode/
 
 # ignore latency boxplot
 doc/latency_boxplot.png

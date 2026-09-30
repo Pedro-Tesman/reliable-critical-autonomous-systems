@@ -160,29 +160,37 @@ package body relib.engine.NetEngine is
     end wait_for_packet;
 
     overriding procedure recv (self : in out NetEngine; from : out MAC; prot : out EthProtocol; data : out Storage_Array; code : out Integer) is
-        raw : Natural;
-        incoming : Storage_Array (0 .. Storage_Offset (data'Length - 1));
+        raw     : Natural;
+        Eth_Hdr : constant := 14;
+        --  The wire frame is Eth_Hdr + payload bytes.  We must read the full
+        --  frame so that we can strip the header and return exactly
+        --  data'Length bytes of payload to the caller.
+        incoming : Storage_Array (0 .. Storage_Offset (data'Length + Eth_Hdr - 1));
     begin
         from := (others => 0);
         prot := EthProtocol'First;
 
-        code := Integer (recvfrom (self.fd, incoming'Address, data'Length, 0, System.Null_Address, System.Null_Address));
+        code := Integer (recvfrom (self.fd, incoming'Address, incoming'Length, 0, System.Null_Address, System.Null_Address));
 
         --  nothing was read (EAGAIN on the non blocking socket) or the frame
         --  is shorter than an ethernet header: data holds no header to parse.
-        if code < 14 then
+        if code < Eth_Hdr then
             return;
         end if;
 
         for I in Storage_Offset (0) .. Storage_Offset (5) loop
-            from (I) := incoming (incoming'First + I + 6);
+            from (I) := incoming (I + 6);
         end loop;
 
-        raw := Natural (incoming (incoming'First + 12)) * 256
-               + Natural (incoming (incoming'First + 13));
+        raw := Natural (incoming (12)) * 256
+               + Natural (incoming (13));
         if raw >= Natural (EthProtocol'First) then
             prot := EthProtocol (raw);
         end if;
-        data := incoming (Storage_Offset (incoming'First + 14) .. incoming'Last);
+
+        --  Strip Ethernet header: copy payload into caller's buffer
+        data := incoming (Storage_Offset (Eth_Hdr) ..
+                          Storage_Offset (Eth_Hdr) + Storage_Offset (data'Length) - 1);
+        code := code - Eth_Hdr;
     end recv;
 end relib.engine.NetEngine;

@@ -35,6 +35,47 @@ procedure Main is
     Off_Src  : constant Storage_Offset := 1;
     Off_Dst  : constant Storage_Offset := 2;
 
+
+
+    VM_ID : Integer := 1;
+
+    T_Start, T_End : Time;
+    RTT_Us         : Integer;
+
+    pid : int;
+
+
+
+begin
+    declare
+        S : constant String :=
+           Ada.Environment_Variables.Value ("SO2_VM_ID", "1");
+    begin
+        VM_ID := Integer'Value (S);
+    exception
+        when others =>
+            VM_ID := 1;
+    end;
+
+    if VM_ID = 1 then
+        Put_Line ("========================================");
+        Put_Line ("--- RELib | VM_ID =" & Integer'Image (VM_ID) & " Inicializada ---");
+        Put_Line ("===  TEST 7 (Broadcast All VMs)      ===");
+        Put_Line ("========================================");
+    end if;
+
+    if VM_ID > Total_VMs then
+        delay 5.0;
+        return;
+    end if;
+
+    pid := fork;
+    if pid < 0 then
+        Put_Line ("ERRO: fork falhou");
+        return;
+    end if;
+
+    declare
     -- Instanciações genéricas
     package Net_NIC_Pkg is new relib.nic (Engine => relib.engine.NetEngine.NetEngine);
     package Net_Proto_Pkg is new relib.protocol (nic => Net_NIC_Pkg);
@@ -49,13 +90,6 @@ procedure Main is
     IPC_Comm   : IPC_Comm_Pkg.Communicator;
 
     My_Port : constant relib.messages.Address := (Paddr => (others => 0), Port_Num => 0);
-
-    VM_ID : Integer := 1;
-
-    T_Start, T_End : Time;
-    RTT_Us         : Integer;
-
-    pid : int;
 
     procedure RCU_Loop is
         task Worker_1;
@@ -171,36 +205,7 @@ procedure Main is
 
         Put_Line ("[V] Teste concluido na VM" & Integer'Image (VM_ID));
     end Sensor_Loop;
-
-begin
-    declare
-        S : constant String :=
-           Ada.Environment_Variables.Value ("SO2_VM_ID", "1");
     begin
-        VM_ID := Integer'Value (S);
-    exception
-        when others =>
-            VM_ID := 1;
-    end;
-
-    if VM_ID = 1 then
-        Put_Line ("========================================");
-        Put_Line ("--- RELib | VM_ID =" & Integer'Image (VM_ID) & " Inicializada ---");
-        Put_Line ("===  TEST 7 (Broadcast All VMs)      ===");
-        Put_Line ("========================================");
-    end if;
-
-    if VM_ID > Total_VMs then
-        delay 5.0;
-        return;
-    end if;
-
-    pid := fork;
-    if pid < 0 then
-        Put_Line ("ERRO: fork falhou");
-        return;
-    end if;
-
     if pid > 0 then
         -- PROCESSO PAI: RCU
         Net_Comm.Init (Addr => My_Port);
@@ -212,4 +217,5 @@ begin
         Sensor_Loop;
     end if;
 
+    end;
 end Main;

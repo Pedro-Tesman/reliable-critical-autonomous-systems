@@ -1,5 +1,6 @@
 with Interfaces.C; use Interfaces.C;
 with relib.messages;
+with Ada.Text_IO;
 
 package body relib.nic is
     package body stats is
@@ -30,7 +31,9 @@ package body relib.nic is
 
     procedure init (self : in out NIC) is
     begin
+        Ada.Text_IO.Put_Line ("DEBUG: Calling IPCEngine.open"); Ada.Text_IO.Flush;
         self.eng.open;
+        Ada.Text_IO.Put_Line ("DEBUG: Finished IPCEngine.open"); Ada.Text_IO.Flush;
         self.addr := self.eng.get_mac;
 
         for I in self.buffer'Range loop
@@ -112,12 +115,15 @@ package body relib.nic is
 
     function unmarshal (self : in out NIC; buf : FrameBuffer_Access; data : out Storage_Array) return Integer is
         pragma Unreferenced (self);
+        Copy_Len : Storage_Offset;
     begin
         if buf = null or else not buf.In_Use then
             return -1;
         end if;
 
-        data := buf.Data;
+        Copy_Len := Storage_Offset'Min (data'Length, buf.Data'Length);
+        data (data'First .. data'First + Copy_Len - 1) :=
+            buf.Data (buf.Data'First .. buf.Data'First + Copy_Len - 1);
 
         return buf.Size;
     end unmarshal;
