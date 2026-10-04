@@ -35,7 +35,7 @@ package relib.messages is
 
     type Ptp_Message is record
         origin : Address;
-        timestamp_1 : Tymestamp;
+        timestamp_1 : Timestamp;
         data : ptp_frame;
     end record;
 end relib.messages;

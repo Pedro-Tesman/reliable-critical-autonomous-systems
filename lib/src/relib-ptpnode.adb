@@ -1,33 +1,32 @@
 with RawSockets; use RawSockets;
 with Ada.Text_IO; use Ada.Text_IO;
-with relib.messages;
 
 package body relib.ptpnode is
     overriding procedure Update
       (Self      : in out ptpn;
        Condition : in     relib.ethernet.ProtocolNumber;
        Data      : in     NETNIC.FrameBuffer_Access) is
-        tsa : Timestamp;
-        tsb : Timestamp;
-        ret : relib.messages.Ptp_Message;
+        --  tsa : Timestamp;
+        --    tsb : Timestamp;
+        --      ret : relib.messages.Ptp_Message;
     begin
-        N := Read (FD, tsa'Address, 8);
+        --        N := Read (self.fd, tsa'Address, 8);
 
-        if Self.syncing then
-            declare
-                msg : relib.messages.Ptp_Message;
-                for msg'Address use Data.Data;
-            begin
-                null;
-                -- if msg.data.messageType = 1 then
-                --    tsb := msg.timestamp_1;
+        --if Self.syncing then
+        --  declare
+        --    msg : relib.messages.Ptp_Message;
+        --  for msg'Address use Data.Data;
+        --begin
+        --  null;
+        -- if msg.data.messageType = 1 then
+        --    tsb := msg.timestamp_1;
 
-                --    self.nic.alloc (relib.messages.Ptp_Message'Size);
-                --    self.nic.send (messages.Broadcast, ethernet.PROTO_PTP, ret);
-                -- end if;
-            end;
-        end if;
-
+        --    self.nic.alloc (relib.messages.Ptp_Message'Size);
+        --    self.nic.send (messages.Broadcast, ethernet.PROTO_PTP, ret);
+        -- end if;
+            --end;
+            --end if;
+        null;
     end Update;
 
     procedure Init (Self : in out ptpn) is
