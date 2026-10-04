@@ -130,7 +130,9 @@ procedure Main is
 
     -- Receive to reject residual HELLO's
     function Receive_Ring
-       (Msg : out Storage_Array; From : out relib.messages.Address)
+       (Msg : out Storage_Array; From : out relib.messages.Address;
+        Expected_Target : Storage_Element;
+        Expected_Iter   : Integer := -1)
         return Boolean
     is
         Got : Boolean;
@@ -138,7 +140,12 @@ procedure Main is
         loop
             Got := Comm.Receive (Msg, From);
             exit when not Got;
-            exit when Msg (1) /= Barrier_Marker;
+            
+            if Msg (1) /= Barrier_Marker and then Msg (0) = Expected_Target then
+                if Expected_Iter < 0 or else Msg (1) = Storage_Element (Expected_Iter) then
+                    exit;
+                end if;
+            end if;
         end loop;
         return Got;
     end Receive_Ring;
@@ -196,7 +203,7 @@ begin
 
                     Ok := Comm.Send (Tx_Msg);
                     if Ok then
-                        Ok := Receive_Ring (Rx_Msg, Sender_Port);
+                        Ok := Receive_Ring (Rx_Msg, Sender_Port, Storage_Element (Target_VM), W);
                     end if;
                     delay 0.005;
                 end loop;
@@ -220,7 +227,7 @@ begin
                            ("[-] Erro ao enviar Ping #"
                             & Integer'Image (Iter));
                     else
-                        Ok := Receive_Ring (Rx_Msg, Sender_Port);
+                        Ok := Receive_Ring (Rx_Msg, Sender_Port, Storage_Element (Target_VM), Iter + N_Warmup);
                         T_End := Clock;
 
                         if Ok then
@@ -263,7 +270,7 @@ begin
                     & "...");
 
                 for Total_Pkts in 1 .. (N_Warmup + N_Pings) loop
-                    Ok := Receive_Ring (Rx_Msg, Sender_Port);
+                    Ok := Receive_Ring (Rx_Msg, Sender_Port, Storage_Element (VM_ID));
 
                     if Ok then
                         Ok := Comm.Send (Rx_Msg);

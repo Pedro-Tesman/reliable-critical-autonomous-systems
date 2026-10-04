@@ -196,33 +196,47 @@ package body relib.engine.NetEngine is
         from := (others => 0);
         prot := EthProtocol'First;
 
-        code :=
-           Integer
-              (recvfrom
-                  (self.fd,
-                   incoming'Address,
-                   incoming'Length,
-                   0,
-                   System.Null_Address,
-                   System.Null_Address));
+        loop
+            code :=
+               Integer
+                  (recvfrom
+                      (self.fd,
+                       incoming'Address,
+                       incoming'Length,
+                       0,
+                       System.Null_Address,
+                       System.Null_Address));
 
-        if code < Eth_Hdr then
-            return;
-        end if;
+            if code < Eth_Hdr then
+                return;
+            end if;
 
-        for I in Storage_Offset (0) .. Storage_Offset (5) loop
-            from (I) := incoming (I + 6);
+            for I in Storage_Offset (0) .. Storage_Offset (5) loop
+                from (I) := incoming (I + 6);
+            end loop;
+
+            if from (0) = self.e_mac (0)
+               and then from (1) = self.e_mac (1)
+               and then from (2) = self.e_mac (2)
+               and then from (3) = self.e_mac (3)
+               and then from (4) = self.e_mac (4)
+               and then from (5) = self.e_mac (5)
+            then
+                -- Loopback packet. Do not return, just loop and read the next one.
+                null;
+            else
+                raw := Natural (incoming (12)) * 256 + Natural (incoming (13));
+                if raw >= Natural (EthProtocol'First) then
+                    prot := EthProtocol (raw);
+                end if;
+
+                data :=
+                   incoming
+                      (Storage_Offset (Eth_Hdr)
+                       .. Storage_Offset (Eth_Hdr) + Storage_Offset (data'Length) - 1);
+                code := code - Eth_Hdr;
+                return;
+            end if;
         end loop;
-
-        raw := Natural (incoming (12)) * 256 + Natural (incoming (13));
-        if raw >= Natural (EthProtocol'First) then
-            prot := EthProtocol (raw);
-        end if;
-
-        data :=
-           incoming
-              (Storage_Offset (Eth_Hdr)
-               .. Storage_Offset (Eth_Hdr) + Storage_Offset (data'Length) - 1);
-        code := code - Eth_Hdr;
     end recv;
 end relib.engine.NetEngine;
