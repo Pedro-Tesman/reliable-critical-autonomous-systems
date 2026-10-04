@@ -9,5 +9,7 @@ package relib.ethernet is
 
     PROTO_INTERNAL : constant ProtocolNumber := 16#7373#;
     PROTO_EXTERNAL : constant ProtocolNumber := 16#6767#;
+    PROTO_PTP : constant relib.ethernet.ProtocolNumber := 16#f0da#;
+
     MTU   : constant Positive := 512;
 end relib.ethernet;

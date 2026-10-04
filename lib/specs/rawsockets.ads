@@ -41,6 +41,11 @@ package RawSockets is
 	function sendto (sockfd : int; buf : System.Address; len : size_t; flags : int; dest_addr : System.Address; addrlen : int) return int;
 	pragma Import (C, sendto, "sendto");
 
+    O_RDONLY : constant int := 0;
+
+    function Open (Path : char_array; Flags : int; Mode : int) return int;
+    pragma Import (C, Open, "open");
+
 	function close (sockfd : int) return int;
 	pragma Import (C, close, "close");
 
