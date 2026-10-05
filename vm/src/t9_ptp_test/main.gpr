@@ -1,7 +1,7 @@
 with "../../../relib.gpr"; 
 
 project Main is
-   for Source_Dirs use (".", "../ptp-node");
+   for Source_Dirs use (".");
    for Object_Dir use "../../../build/obj";
    for Exec_Dir use "../../../build/bin";
    for Main use ("main.adb");

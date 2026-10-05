@@ -14,13 +14,39 @@ package relib.messages is
     type Timestamp is range 0 .. 2**64 - 1;
     for Timestamp'Size use 64;
 
-    -- 0 -> sync; 1 -> Delay req; 2 -> Please sync
-    type PtpMessageType is range 0 .. 3;
-    for PtpMessageType'Size use 8;
+    type Msg_Type_Enum is (SYNC, FOLLOW_UP, DELAY_REQ, DELAY_RESP, SYNCPLEASE);
+    for Msg_Type_Enum'Size use 8;
 
-    type ptp_frame is record
-        messageType : PtpMessageType;
-        echo_ts     : Timestamp;
+    type Msg_Header is record
+       MsgType : Msg_Type_Enum;
+       Seq_Id  : Natural;
+       Src_Id  : Address;
+    end record;
+
+    type Sync_Msg is record
+       Hdr       : Msg_Header;
+       Requester : Address;
+       Origin_Ts : Timestamp;
+    end record;
+
+    type Follow_Up_Msg is record
+       Hdr               : Msg_Header;
+       Requester         : Address;
+       Precise_Origin_Ts : Timestamp;
+    end record;
+
+    type Delay_Req_Msg is record
+       Hdr : Msg_Header;
+    end record;
+
+    type Delay_Resp_Msg is record
+       Hdr        : Msg_Header;
+       Requester  : Address;
+       Receive_Ts : Timestamp;
+    end record;
+
+    type Syncplease_Msg is record
+       Hdr : Msg_Header;
     end record;
 
     No_Address : constant Address := (Paddr => (others => 0), Port_Num => 0);
@@ -31,11 +57,5 @@ package relib.messages is
     type Message is record
         origin : Address;
         data : Storage_Array (0 .. Storage_Offset (MTU - Address'Size));
-    end record;
-
-    type Ptp_Message is record
-        origin : Address;
-        timestamp_1 : Timestamp;
-        data : ptp_frame;
     end record;
 end relib.messages;
