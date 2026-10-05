@@ -1,5 +1,6 @@
 with Interfaces.C; use Interfaces.C;
 with relib.messages;
+with Ada.Text_IO;
 
 
 package body relib.nic is
@@ -133,10 +134,13 @@ package body relib.nic is
         accept Start (Ow : NIC_Access) do
             Owner := Ow;
         end Start;
+        Ada.Text_IO.Put_Line ("Receive_Data_Task Started!");
 
         loop
             Owner.eng.wait_for_packet (-1, isUp);
+            Ada.Text_IO.Put_Line ("Receive_Data_Task wait_for_packet returned!");
             if not isUp then
+                Ada.Text_IO.Put_Line ("Receive_Data_Task EXITING because not isUp!");
                 exit;
             end if;
 
@@ -149,6 +153,7 @@ package body relib.nic is
                     buf  : FrameBuffer_Access;
                 begin
                     Owner.eng.recv (src, prot, data, len);
+                    Ada.Text_IO.Put_Line ("Receive_Data_Task recv len = " & Integer'Image (len) & " prot = " & relib.ethernet.ProtocolNumber'Image (prot));
                     exit when len <= 0;
                     buf := Owner.alloc (data'Length);
                     if buf /= null then

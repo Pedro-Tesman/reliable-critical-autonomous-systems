@@ -1,3 +1,4 @@
+with Ada.Text_IO;
 package body relib.protocol is
 
     -- package global, 'flavour' static
@@ -31,7 +32,7 @@ package body relib.protocol is
             Msg : Message;
             for Msg'Address use Buf.Data'Address;
         begin
-            Msg.origin := Broadcast;
+            Msg.origin := To;
             Msg.data (0 .. Payload'Length - 1) := Payload;
         end;
 
@@ -103,6 +104,7 @@ package body relib.protocol is
         Local_Buf : FrameBuffer_Access := Data;
         Dst_Port  : Port;
     begin
+        Ada.Text_IO.Put_Line ("Protocol Update called!");
         if Data = null then
             return;
         end if;

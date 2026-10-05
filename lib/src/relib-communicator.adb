@@ -18,8 +18,10 @@ package body relib.communicator is
 
 	function Send (Self : in out Communicator; Msg : Storage_Array) return Boolean is
 		Result : Integer;
+		Bcast  : relib.messages.Address := relib.messages.Broadcast;
 	begin
-		Result := Self.Channel.Send (relib.messages.Broadcast, Msg);
+		Bcast.Port_Num := Self.Addr.Port_Num;
+		Result := Self.Channel.Send (Bcast, Msg);
 		return Result > 0;
 	end Send;
 
