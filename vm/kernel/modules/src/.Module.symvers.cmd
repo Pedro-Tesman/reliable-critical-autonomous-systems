@@ -1,0 +1,1 @@
+savedcmd_Module.symvers :=  /home/pedro-tesman/Curso/so2/kernel/linux/scripts/mod/modpost -M     -E     -o Module.symvers -n -T modules.order -i /home/pedro-tesman/Curso/so2/kernel/linux/Module.symvers -e 

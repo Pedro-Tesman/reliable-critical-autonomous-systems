@@ -30,5 +30,7 @@ debugfs -w "$DISK_IMG" -R "mkdir /student" 2>/dev/null || true
 debugfs -w "$DISK_IMG" -R "rm /student/app" 2>/dev/null || true
 debugfs -w "$DISK_IMG" -R "write $APP /student/app"
 debugfs -w "$DISK_IMG" -R "set_inode_field /student/app i_mode 0100755"
+debugfs -w "$DISK_IMG" -R "rm /ptp.ko" 2>/dev/null || true
+debugfs -w "$DISK_IMG" -R "write ../vm/kernel/modules/ptp.ko /ptp.ko"
 
 echo "Installed $APP as /student/app in $DISK_IMG. It will execute during /init."
