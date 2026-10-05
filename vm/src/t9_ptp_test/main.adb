@@ -56,7 +56,6 @@ procedure Main is
                 Msg_Type := Get_Msg_Type (Msg_Array);
 
                 if VM_ID = 1 then
-                    Put_Line ("[Receiver VM 1] Recebeu MSG = " & Msg_Type'Image);
                     -- Logica do Mestre
                     if Msg_Type = SYNCPLEASE then
                         Master.On_Syncplease (Array_To_Sp (Msg_Array), From);
@@ -66,7 +65,6 @@ procedure Main is
                            (Array_To_DReq (Msg_Array), 123456789);
                     end if;
                 else
-                    Put_Line ("[Receiver VM" & Integer'Image(VM_ID) & "] Recebeu MSG = " & Msg_Type'Image);
                     -- Logica do Escravo
                     if Msg_Type = SYNC then
                         -- T2 timestamp mockado na recepcao

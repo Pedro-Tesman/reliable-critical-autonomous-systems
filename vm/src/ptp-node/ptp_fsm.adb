@@ -10,6 +10,11 @@ package body PTP_FSM is
    -- (Conforme o main.c do kernel module q expoe ada_write_pair, ou usar sysfs.
    -- Como relib em userspace, idealmente abriramos /dev/ptp e escreveriamos a dupla.)
 
+   function To_Id (A : relib.messages.Address) return String is
+   begin
+      return Integer'Image(Integer(A.Paddr(5)));
+   end To_Id;
+
    subtype Msg_Buffer is Storage_Array (1 .. 64);
    function Sync_To_Array is new
      Ada.Unchecked_Conversion (Sync_Msg, Msg_Buffer);
@@ -35,7 +40,7 @@ package body PTP_FSM is
       -- Para simplificar os tipos `mod 2**64` em Ada que no podem ficar negativos,
       -- fazemos uma conta cuidadosa ou convertemos para inteiro com sinal.
       -- Aqui chamariamos write() em /dev/ptp.
-      Put_Line ("[CLOCK] Offset sincronizado: kernel atualizado no userspace via driver.");
+      Put_Line ("[CLOCK] Offset sincronizado via driver.");
    end Update_Kernel_Clock;
 
    -------------------------------------------------------------
@@ -73,7 +78,7 @@ package body PTP_FSM is
          S_Msg.Requester := Cur_Slave;
          S_Msg.Origin_Ts := 0;
 
-         Put_Line ("[MASTER] => Recebeu SYNCPLEASE. Iniciando rodada, enviando SYNC.");
+         Put_Line ("[MASTER 1] <- SYNCPLEASE (from VM" & To_Id(Cur_Slave) & ") | => Iniciando rodada, enviando SYNC");
          B := Comm_Ptr.Send (Sync_To_Array (S_Msg));
          T1 := Now_Ts; -- t1: instante de sada do Sync
 
@@ -101,7 +106,7 @@ package body PTP_FSM is
          Resp.Requester := Cur_Slave;
          Resp.Receive_Ts := T4;
 
-         Put_Line ("[MASTER] => Recebeu DELAY_REQ no timestamp: T4. Respondendo DELAY_RESP.");
+         Put_Line ("[MASTER 1] <- DELAY_REQ (from VM" & To_Id(Cur_Slave) & ") | => Respondendo DELAY_RESP");
          B := Comm_Ptr.Send (DResp_To_Array (Resp));
 
          -- DESTRAVAMENTO
@@ -146,7 +151,7 @@ package body PTP_FSM is
             Msg.Hdr.Seq_Id := Sp_Seq;
             Msg.Hdr.Src_Id := My_Address;
 
-            Put_Line ("[SLAVE] => Disparando SYNCPLEASE (timer)");
+            Put_Line ("[SLAVE" & To_Id(My_Address) & "] => Disparando SYNCPLEASE (to MASTER)");
             B := Comm_Ptr.Send (Sp_To_Array (Msg));
             My_Round := True;
             Time_Since_Last := 0;
@@ -170,15 +175,16 @@ package body PTP_FSM is
          -- Se a mensagem Sync for para outro Escravo, ns aproveitamos!
          if Msg.Requester.Paddr /= My_Address.Paddr then
             My_Round := False;
+            Put_Line ("[SLAVE" & To_Id(My_Address) & "] <- SYNC (target VM" & To_Id(Msg.Requester) & ") | Action: Escuta Passiva");
          else
             My_Round := True;
+            Put_Line ("[SLAVE" & To_Id(My_Address) & "] <- SYNC (target VM" & To_Id(Msg.Requester) & ") | Action: Aguardando FOLLOW_UP...");
          end if;
 
          Seq := Msg.Hdr.Seq_Id;
          T2 := T2_Instant;
 
-         Put_Line ("[SLAVE] => Recebeu SYNC. Aguardando FOLLOW_UP...");
-         State := WAIT_FOLLOW_UP;
+          State := WAIT_FOLLOW_UP;
          Time_Since_Last := 0; -- Reseta o timer interno
       end On_Sync;
 
@@ -195,6 +201,7 @@ package body PTP_FSM is
          if not My_Round then
             -- Escuta Passiva: Como no o nosso round, no enviamos Delay_Req.
             -- Usamos o atraso (Mean_Delay) medido no passado para atualizar o relgio.
+            Put_Line ("[SLAVE" & To_Id(My_Address) & "] <- FOLLOW_UP (target VM" & To_Id(Msg.Requester) & ") | Action: Usando Mean_Delay (Passivo)");
             if Have_Delay then
                -- Aplica a correo local usando T1 e T2 e Mean_Delay
                -- Update_Kernel_Clock(...)
@@ -210,7 +217,7 @@ package body PTP_FSM is
             Req.Hdr.Seq_Id := Seq;
             Req.Hdr.Src_Id := My_Address;
 
-            Put_Line ("[SLAVE] => Recebeu FOLLOW_UP. Enviando DELAY_REQ...");
+            Put_Line ("[SLAVE" & To_Id(My_Address) & "] <- FOLLOW_UP (target VM" & To_Id(Msg.Requester) & ") | Action: Enviando DELAY_REQ...");
             B := Comm_Ptr.Send (DReq_To_Array (Req));
             T3 := Now_Ts;
 
@@ -237,7 +244,7 @@ package body PTP_FSM is
             Mean_Delay := (Diff_Ms_D + Diff_Sm_D) / 2;
             Have_Delay := True;
 
-            Put_Line ("[SLAVE] => Recebeu DELAY_RESP. Offset recalculado, relogio atualizado.");
+            Put_Line ("[SLAVE" & To_Id(My_Address) & "] <- DELAY_RESP | Action: Sincronizando relogio");
             Update_Kernel_Clock (T1, T2, T3, T4);
 
             State := WAIT_SYNC;

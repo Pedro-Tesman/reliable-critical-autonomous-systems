@@ -138,7 +138,6 @@ package body relib.nic is
 
         loop
             Owner.eng.wait_for_packet (-1, isUp);
-            Ada.Text_IO.Put_Line ("Receive_Data_Task wait_for_packet returned!");
             if not isUp then
                 Ada.Text_IO.Put_Line ("Receive_Data_Task EXITING because not isUp!");
                 exit;
@@ -153,7 +152,6 @@ package body relib.nic is
                     buf  : FrameBuffer_Access;
                 begin
                     Owner.eng.recv (src, prot, data, len);
-                    Ada.Text_IO.Put_Line ("Receive_Data_Task recv len = " & Integer'Image (len) & " prot = " & relib.ethernet.ProtocolNumber'Image (prot));
                     exit when len <= 0;
                     buf := Owner.alloc (data'Length);
                     if buf /= null then
