@@ -23,7 +23,7 @@ uname -a
 ip link
 echo
 
-insmod ./ptp.ko || true
+insmod ./ptp.ko
 
 if [ -x /student/app ]; then
     echo "Starting /student/app ..."

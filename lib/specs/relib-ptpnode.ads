@@ -32,14 +32,10 @@ private
         syncing : Boolean := False;
         Is_Master : Boolean := False;
         State : State_Type := WAIT_SYNC;
+        FD : int := -1;
         
-        -- FSM Variables
-        Seq, Sp_Seq : Natural := 0;
         T1, T2, T3, T4 : relib.messages.Timestamp := 0;
         Mean_Delay : relib.messages.Timestamp := 0;
-        Have_Delay : Boolean := False;
-        Cur_Slave : relib.messages.Address;
-        My_Round : Boolean := False;
         Time_Since_Last : Natural := 0;
         Timer : Timer_Task;
     end record;

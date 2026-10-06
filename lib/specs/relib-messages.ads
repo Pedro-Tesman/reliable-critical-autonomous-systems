@@ -11,42 +11,16 @@ package relib.messages is
         Port_Num : Port;
     end record;
 
-    type Timestamp is range 0 .. 2**64 - 1;
+    type Timestamp is mod 2**64;
     for Timestamp'Size use 64;
 
-    type Msg_Type_Enum is (SYNC, FOLLOW_UP, DELAY_REQ, DELAY_RESP, SYNCPLEASE);
+    type Msg_Type_Enum is (SYNC, DELAY_REQ, DELAY_RESP, SYNCPLEASE);
     for Msg_Type_Enum'Size use 8;
 
-    type Msg_Header is record
-       MsgType : Msg_Type_Enum;
-       Seq_Id  : Natural;
-       Src_Id  : Address;
-    end record;
-
-    type Sync_Msg is record
-       Hdr       : Msg_Header;
-       Requester : Address;
-       Origin_Ts : Timestamp;
-    end record;
-
-    type Follow_Up_Msg is record
-       Hdr               : Msg_Header;
-       Requester         : Address;
-       Precise_Origin_Ts : Timestamp;
-    end record;
-
-    type Delay_Req_Msg is record
-       Hdr : Msg_Header;
-    end record;
-
-    type Delay_Resp_Msg is record
-       Hdr        : Msg_Header;
-       Requester  : Address;
-       Receive_Ts : Timestamp;
-    end record;
-
-    type Syncplease_Msg is record
-       Hdr : Msg_Header;
+    type PTP_Message is record
+        origin : Address;
+        ts : Timestamp;
+        MsgType : Msg_Type_Enum;
     end record;
 
     No_Address : constant Address := (Paddr => (others => 0), Port_Num => 0);
