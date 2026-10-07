@@ -171,7 +171,7 @@ package body relib.ptpnode is
             if Owner.State = WAIT_SYNC and then Owner.Time_Since_Last >= 1000 then
                 Msg.MsgType := SYNCPLEASE;
 
-                Put_Line ("[SLAVE" & To_Id ((Paddr => Self.nic.addr, Port_Num => 0)) & "] Last delay: " & Owner.Mean_Delay'Image);
+                Put_Line ("[SLAVE" & To_Id ((Paddr => Owner.nic.addr, Port_Num => 0)) & "] Last delay: " & Owner.Mean_Delay'Image);
 
                 Put_Line ("[SLAVE" & To_Id ((Paddr => Owner.nic.addr, Port_Num => 0)) & "] => Disparando SYNCPLEASE (to MASTER)");
                 B := Owner.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
