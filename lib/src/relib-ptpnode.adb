@@ -181,11 +181,22 @@ package body relib.ptpnode is
         Payload : Storage_Array (0 .. PTP_Message'Size);
         for Msg'Address use Payload'Address;
         B       : Integer;
+        N     : Integer := 0;
+        Drift : Timestamp_Diff := 0;
         pragma Unreferenced (B);
     begin
         accept Start (Ow : System.Address) do
             Owner := To_ptpn_Access (Ow);
         end Start;
+
+        while N < 3 loop
+            B := Owner.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
+            delay 2.0;
+            Drift := Drift + Owner.Mean_Delay;
+            N := N + 1;
+        end loop;
+        Drift := (Drift / 10);
+        Put_Line ("Drift: " & Drift'Image);
 
         loop
             Owner.Time_Since_Last := Owner.Time_Since_Last + 100;
@@ -195,6 +206,7 @@ package body relib.ptpnode is
                 Msg.MsgType := SYNCPLEASE;
                 Owner.Syncplease_Fired := True;
 
+                -- Put_Line ("[BETA" & To_Id ((Paddr => Owner.nic.addr, Port_Num => 0)) & "] => Disparando SYNCPLEASE (to ALPHA)");
                 B := Owner.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
                 Owner.Time_Since_Last := 0;
             elsif Owner.State /= WAIT_SYNC
