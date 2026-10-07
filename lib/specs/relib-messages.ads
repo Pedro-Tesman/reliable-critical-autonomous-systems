@@ -11,8 +11,13 @@ package relib.messages is
         Port_Num : Port;
     end record;
 
-    type Timestamp is mod 2**64;
+    type Timestamp is range 0 .. 2**64 - 1;
     for Timestamp'Size use 64;
+
+    type Timestamp_Diff is range -(2**63) .. 2**63 - 1;
+    for Timestamp_Diff'Size use 64;
+
+    function "-" (A, B : Timestamp) return Timestamp_Diff;
 
     type Msg_Type_Enum is (SYNC, DELAY_REQ, DELAY_RESP, SYNCPLEASE);
     for Msg_Type_Enum'Size use 8;

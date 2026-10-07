@@ -1,7 +1,5 @@
 with Interfaces.C; use Interfaces.C;
 with relib.messages;
-with Ada.Text_IO;
-
 
 package body relib.nic is
     package body stats is
@@ -134,12 +132,9 @@ package body relib.nic is
         accept Start (Ow : NIC_Access) do
             Owner := Ow;
         end Start;
-        Ada.Text_IO.Put_Line ("Receive_Data_Task Started!");
-
         loop
             Owner.eng.wait_for_packet (-1, isUp);
             if not isUp then
-                Ada.Text_IO.Put_Line ("Receive_Data_Task EXITING because not isUp!");
                 exit;
             end if;
 

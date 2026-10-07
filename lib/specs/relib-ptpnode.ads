@@ -35,7 +35,7 @@ private
         FD : int := -1;
         
         T1, T2, T3, T4 : relib.messages.Timestamp := 0;
-        Mean_Delay : relib.messages.Timestamp := 0;
+        Mean_Delay : relib.messages.Timestamp_Diff := 0;
         Time_Since_Last : Natural := 0;
         Timer : Timer_Task;
     end record;
