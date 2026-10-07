@@ -199,10 +199,10 @@ package body relib.ptpnode is
             N := N + 1;
         end loop;
         Drift := (Drift / 3);
-        dt := 0.001 / Long_Float (Drift);
+        dt := 0.0005 / (Long_Float (Drift) / 100000.0);
 
         if dt < 0.1 then dt := 0.1; end if;
-        if dt > 3.0 then dt := 3.0; end if;
+        if dt > 7.0 then dt := 7.0; end if;
 
         Put_Line ("Dt: " & dt'Image);
         loop
