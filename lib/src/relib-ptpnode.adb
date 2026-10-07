@@ -190,6 +190,7 @@ package body relib.ptpnode is
             Owner := To_ptpn_Access (Ow);
         end Start;
 
+        Msg.MsgType := SYNCPLEASE;
         while N < 3 loop
             B := Owner.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
             delay 2.0;
