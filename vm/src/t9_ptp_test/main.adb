@@ -43,12 +43,10 @@ begin
                 N := Read (FD, Epoch'Address, 8);
 
                 if VM_ID /= 1 then
-                    if Node.Check_Syncplease then
-                        Put_Line
-                           ("[BETA"
-                            & Integer'Image (VM_ID)
-                            & "] => Disparando SYNCPLEASE (to ALPHA)");
-                    end if;
+                    Put_Line
+                       ("[BETA"
+                       & Integer'Image (VM_ID)
+                       & "] => Disparando SYNCPLEASE (to ALPHA)");
 
                     Put_Line
                        ("[DEBUG_PTP_DELAY] :: "
