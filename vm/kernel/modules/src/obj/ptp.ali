@@ -12,29 +12,36 @@ A -march=x86-64
 P ZX
 
 RN
+RV NO_LONG_LONG_INTEGERS
 RV NO_IMPLEMENTATION_PRAGMAS
 
-U ptp%b			ptp.adb			85c2b9bd NE OO PK IU
+U ptp%b			ptp.adb			0b95e776 NE OO PK IU
 
 U ptp%s			ptp.ads			d35b34ff EB NE OO PK IL
 
 D ptp.ads		20261005010917 d35b34ff ptp%s
-D ptp.adb		20261005010917 56998d42 ptp%b
+D ptp.adb		20261007020055 d8ced389 ptp%b
 D system.ads		20261005010917 14286b0f system%s
 G a e
 X 1 ptp.ads
-1K9*ptp 4l5 4e8 2|1b14 51l5 51t8
+1K9*ptp 4l5 4e8 2|1b14 60l5 60t8
 X 2 ptp.adb
-2U15 Printk_C 2>25 3b<c,ptp_printk>23 41s9 48s9
+2U15 Printk_C 2>25 3b<c,ptp_printk>23 50s9 57s9
 2a25 S{string}
-5M10 U64 6r9 7r27 9r14 10r14 11r14 13r37 16r37 21r35 21r44 24r35 24r44
-9m5 offset{5M10} 18r16 30m13 30r23
-10m5 valst1{5M10} 26r12 27m13 30r42 32m13
-11m5 valst2{5M10} 28m13 30r33 33m13
-13V14 Ada_Read_Offset{5M10} 14i<c,ada_read_offset>23 16b14 19l9 19t24
-21U15 Ada_Write_Pair 21>31 21>40 22i<c,ada_write_pair>23 24b15 35l9 35t23
-21m31 A{5M10} 24b31 27r23 30r57
-21m40 B{5M10} 24b40 28r23 30r53
-37U15 Ada_Init_Module 38i<c,ada_init_module>23 39b15 42l9 42t24
-44U15 Ada_Cleanup_Module 45i<c,ada_cleanup_module>23 46b15 49l9 49t27
+5I10 Timestamp<long_long_long_integer> 6r9 7r27 13r27 19r14 20r14 30r35 30r50
+. 33r35 33r50
+9I10 Timestamp_Diff<long_integer> 10r9 11r27 13r45 15r16 15r37 18r14 22r37
+. 25r37
+13V14 Diff{9I10} 13b14 13>20 13>23 16l9 16t13 39s33 39s56
+13i20 A{5I10} 15r32
+13i23 B{5I10} 15r53
+18i5 offset{9I10} 27r16 39m13 39r23
+19i5 valst1{5I10} 35r12 36m13 39r46 41m13
+20i5 valst2{5I10} 37m13 39r38 42m13
+22V14 Ada_Read_Offset{9I10} 23i<c,ada_read_offset>23 25b14 28l9 28t24
+30U15 Ada_Write_Pair 30>31 30>46 31i<c,ada_write_pair>23 33b15 44l9 44t23
+30i31 A{5I10} 33b31 36r23 39r64
+30i46 B{5I10} 33b46 37r23 39r61
+46U15 Ada_Init_Module 47i<c,ada_init_module>23 48b15 51l9 51t24
+53U15 Ada_Cleanup_Module 54i<c,ada_cleanup_module>23 55b15 58l9 58t27
 

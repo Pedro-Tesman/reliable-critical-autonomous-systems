@@ -2,32 +2,41 @@ package body PTP is
     procedure Printk_C (S : String);
     pragma Import (C, Printk_C, "ptp_printk");
 
-    type U64 is mod 2 ** 64;
-    for U64'Size use 64;
-    pragma Convention (C, U64);
+    type Timestamp is range 0 .. 2**64 - 1;
+    for Timestamp'Size use 64;
+    pragma Convention (C, Timestamp);
 
-    offset : U64 := 0;
-    valst1 : U64 := 0;
-    valst2 : U64 := 0;
+    type Timestamp_Diff is range -(2**63) .. 2**63 - 1;
+    for Timestamp_Diff'Size use 64;
+    pragma Convention (C, Timestamp_Diff);
 
-    function Ada_Read_Offset return U64;
+    function Diff (A, B : Timestamp) return Timestamp_Diff is
+    begin
+        return Timestamp_Diff (A) - Timestamp_Diff (B);
+    end Diff;
+
+    offset : Timestamp_Diff := 0;
+    valst1 : Timestamp := 0;
+    valst2 : Timestamp := 0;
+
+    function Ada_Read_Offset return Timestamp_Diff;
     pragma Export (C, Ada_Read_Offset, "ada_read_offset");
 
-    function Ada_Read_Offset return U64 is
+    function Ada_Read_Offset return Timestamp_Diff is
     begin
         return offset;
     end Ada_Read_Offset;
 
-    procedure Ada_Write_Pair (A : U64; B : U64);
+    procedure Ada_Write_Pair (A : Timestamp; B : Timestamp);
     pragma Export (C, Ada_Write_Pair, "ada_write_pair");
 
-    procedure Ada_Write_Pair (A : U64; B : U64) is
+    procedure Ada_Write_Pair (A : Timestamp; B : Timestamp) is
     begin
         if valst1 = 0 then
             valst1 := A;
             valst2 := B;
         else
-            offset := offset + (valst2 - valst1) - (B - A);
+            offset := offset - (Diff(valst2, valst1) - Diff(B, A)) / 2;
 
             valst1 := 0;
             valst2 := 0;
