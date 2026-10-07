@@ -3,6 +3,7 @@ with relib.messages;          use relib.messages;
 with relib.ethernet;          use relib.ethernet;
 with Ada.Unchecked_Conversion;
 with System.Storage_Elements; use System.Storage_Elements;
+with Ada.Text_IO; use Ada.Text_IO;
 
 package body relib.ptpnode is
 
