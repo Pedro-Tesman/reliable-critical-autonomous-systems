@@ -23,6 +23,8 @@ A biblioteca suporta dois meios de transporte, ambos transparentes para o códig
 | **Rede Ethernet** (raw sockets `AF_PACKET`) | `NetEngine` | Comunicação **inter-VM** (entre veículos) |
 | **Memória compartilhada** (System V IPC) | `IPCEngine` | Comunicação **intra-VM** (entre componentes) |
 
+Adicionalmente, a biblioteca provê um **mecanismo de Sincronização PTP (IEEE 1588)** assíncrono para os relógios das VMs, gerido via raw sockets e apoiado por um módulo de kernel (`ptp.ko`) customizado.
+
 A API é unificada: o mesmo par `Comm.Send` / `Comm.Receive` funciona sobre qualquer Engine — basta trocar o ponteiro na inicialização.
 
 ---
@@ -98,8 +100,13 @@ Todas as interfaces assíncronas entre camadas são gerenciadas pela biblioteca 
 │   │   ├── t4/             # RCU2RCU — ping direto entre 2 VMs
 │   │   ├── t5/             # IPCPING — 5 processos com latência
 │   │   ├── t6/             # CROSSVM — cross-VM via bridge RCU
-│   │   └── t7/             # BCASTALL — broadcast para todos os veículos
+│   │   ├── t7/             # BCASTALL — broadcast para todos os veículos
+│   │   ├── t8/             # Legado de testes da PTP FSM
+│   │   └── t9_ptp_test/    # Sincronização temporal (Daemon Mestre/Escravo PTP)
 │   ├── kernel/             # Kernel Linux (bzImage) para as VMs
+│   │   └── modules/        # Módulos de Kernel
+│   │       ├── ptp.ko      # Relógio lógico via dispositivo /dev/ptp
+│   │       └── src/        # Fonte do módulo ptp.ko
 │   └── disk/               # Imagem de disco (rootfs.img)
 ├── scripts/
 │   ├── install-app.sh      # Instala binário no rootfs da VM
@@ -204,6 +211,12 @@ make stop-vms           # Encerra todas as VMs
 |---|---|---|
 | **t6** — CROSSVM | Sensor↔Sensor entre 2 VMs via bridge RCU | 2 × 2 |
 | **t7** — BCASTALL | Broadcast de VM 1 para todas as outras 4 VMs | 5 × 2 |
+
+### Sincronização Temporal (PTP IEEE 1588)
+
+| Teste | Descrição | VMs |
+|---|---|---|
+| **t9_ptp_test** | Handshake PTP entre Mestre e Escravo ajustando o Relógio Lógico do SO (módulo `/dev/ptp`) | 2 |
 
 ---
 

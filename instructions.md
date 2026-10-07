@@ -311,3 +311,23 @@ Nesta etapa, as mensagens, além do array de bytes, agora denominado payload, de
 menos, informações sobre a origem da mesma, de forma que possa ser respondida:
 
 ```M = {origin, payload}```
+
+## 3. Sincronização Temporal
+
+As mensagens (classe Message na API) devem ser etiquetadas com um timestamp na origem. Os sistemas autônomos devem sincronizar seus relógios com uma precisão que permita a inequívoca identificação das mensagens através do endereço de origem em combinação com os timestamps (um mesmo agente não pode enviar duas mensagens ao mesmo tempo na percepção de toda a rede). 
+
+Os componentes de um mesmo sistema autônomo compartilham a percepção do tempo e concordam com exatidão sobre o tempo transcorrido desde um etiquetamento local (i.e. todos os processos da mesma VM têm acesso ao tempo do etiquetador).
+
+Já a sincronização dos relógios dos sistemas autônomos deve ser feita através de uma implementação simplificada do Precision Time Protocol (IEEE 1588). A escolha de qual dos agentes proverá a base para tal sincronização pode ser, neste momento, arbitrária. Pode inclusive ser feita por um agente específico para tal propósito (e.g. uma RSU no contexto de sistemas inteligentes de transporte ou uma base station no contexto de comunicação móvel celular).
+
+Um módulo de kernel deve ser implementado nesta etapa para encapsular o relógio lógico que será ajustado pelo PTP. 
+
+## Mensagens
+
+Nesta etapa, as mensagens seguem o seguinte formato:
+
+```
+M = {origin, timestamp, payload}
+
+PTP = {address / origin, timestamp, ptp frame}
+```
