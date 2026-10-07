@@ -184,6 +184,7 @@ package body relib.ptpnode is
         B       : Integer;
         N     : Integer := 0;
         Drift : Timestamp_Diff := 0;
+        dt    : Long_Float := 0.0;
         pragma Unreferenced (B);
     begin
         accept Start (Ow : System.Address) do
@@ -193,13 +194,17 @@ package body relib.ptpnode is
         Msg.MsgType := SYNCPLEASE;
         while N < 3 loop
             B := Owner.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
-            delay 2.0;
+            delay 1.0;
             Drift := Drift + Owner.Mean_Delay;
             N := N + 1;
         end loop;
-        Drift := (Drift / 10);
-        Put_Line ("Drift: " & Drift'Image);
+        Drift := (Drift / 3);
+        dt := 0.001 / Long_Float (Drift);
 
+        if dt < 0.1 then dt := 0.1; end if;
+        if dt > 3.0 then dt := 3.0; end if;
+
+        Put_Line ("Dt: " & dt'Image);
         loop
             Owner.Time_Since_Last := Owner.Time_Since_Last + 100;
 
@@ -217,7 +222,7 @@ package body relib.ptpnode is
                 Owner.State := WAIT_SYNC;
                 Owner.Time_Since_Last := 1000;
             end if;
-            delay 0.1;
+            delay Duration (dt);
         end loop;
     end Timer_Task;
 end relib.ptpnode;
