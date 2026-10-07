@@ -6,12 +6,12 @@ Alunos: Pedro Henrique Tesman, Thiago Seberino Pereira
 
 ## 1. VISÃO GERAL DAS MUDANÇAS DA ETAPA 3
 
-A Etapa 3 estende o projeto focando na **Sincronização Temporal** entre os sistemas autônomos (veículos e seus componentes internos). Para sistemas distribuídos que trocam informações críticas, é indispensável possuir uma base de tempo comum e concordante, viabilizando o cálculo de atrasos e a reordenação de eventos.
+A Etapa 3 estende o projeto focando na Sincronização Temporal entre os sistemas autônomos (veículos e seus componentes internos). Para sistemas distribuídos que trocam informações críticas, é indispensável possuir uma base de tempo comum e concordante, viabilizando o cálculo de atrasos e a reordenação de eventos.
 
 Dessa forma, a Etapa 3 adiciona três pilares principais à arquitetura já existente:
 
 1.  **Timestamps de Origem:** Agora, as mensagens transportadas contêm nativamente o registro do momento em que foram expedidas (o _timestamp_). A origem (agora acoplada ao cabeçalho PTP) garante a correta identificação dos pares de envio e resposta.
-2.  **Módulo de Kernel (Device Driver):** Para garantir o acesso veloz e coordenado ao relógio sincronizado, a implementação provê um módulo real carregável no Linux do QEMU (`ptp.ko`) que abstrai o hardware do relógio. Ele fornece a interface `/dev/ptp` e encapsula o **Relógio Lógico** da VM.
+2.  **Módulo de Kernel (Device Driver):** Para garantir o acesso veloz e coordenado ao relógio sincronizado, a implementação provê um módulo real carregável no Linux do QEMU (`ptp.ko`) que abstrai o hardware do relógio. Ele fornece a interface `/dev/ptp` e encapsula o Relógio Lógico da VM.
 3.  **Daemon PTP (Protocolo IEEE 1588 Simplificado):** Na camada de rede, foi implementada uma biblioteca em background (encapsulada de forma transparente dentro da API) que atua como Mestre e Escravo, negociando pacotes de sincronização entre as VMs para anular drifts e offsets através da API do módulo de kernel.
 
 Todas as abstrações foram construídas mantendo a estrutura original de 4 camadas: o protocolo PTP é injetado através da classe _Observer_ que atua silenciosamente injetando e coletando `ProtocolNumber = PROTO_PTP` a nível de raw socket.
@@ -77,7 +77,7 @@ O mecanismo de negociação IEEE 1588 foi isolado dentro da API `relib.ptpnode`.
 
 A biblioteca implementa o handshake simétrico padrão em 4 tempos para anular o drift da rede virtual:
 1.  **SYNC:** Mestre guarda sua leitura como `T1` e envia para o Slave. O Slave anota a chegada como `T2` e envia à interface do kernel (`T1` e `T2`).
-2.  **DELAY_REQ:** O Slave efetua a medição em `T3` e a envia. O Mestre retorna o carimbo de recepção com **DELAY_RESP** (`T4`). O Slave então repassa a segunda metade da equação para o Kernel (`T3` e `T4`).
+2.  **DELAY_REQ:** O Slave efetua a medição em `T3` e a envia. O Mestre retorna o carimbo de recepção com DELAY_RESP (`T4`). O Slave então repassa a segunda metade da equação para o Kernel (`T3` e `T4`).
 3.  **Kernel Compute:** O módulo aplica as regras do PTP e aplica os offsets à variável interna global do dispositivo `/dev/ptp`.
 
 Toda essa orquestração acontece silenciosamente no background das threads da camada NIC sem perturbar o `Communicator` comum das máquinas de aplicação, e tudo de forma _thread-safe_.
@@ -88,12 +88,12 @@ Toda essa orquestração acontece silenciosamente no background das threads da c
 
 A demonstração dessa etapa foca no teste **t9_ptp_test**, automatizado através do `make`.
 
-O `make` orquestra a subida de 2 VMs conectadas pelo switch virtual multicast QEMU.
+O `make` orquestra a subida de 5 VMs conectadas pelo switch virtual multicast QEMU.
 1.  A **VM 1** é estipulada programaticamente no código principal (`main.adb` dependendo da ENV `SO2_VM_ID`) como sendo a **Mestre PTP**. O módulo de kernel nela ditará a "hora certa".
-2.  A **VM 2** assume a identidade de **Escrava**.
-3.  Os processos de aplicação nas duas VMs são puramente neutros. O fluxo de PTP é assíncrono. Sendo neutras, as aplicações apenas executam um `loop` passivo de 1 Hz fazendo leitura na API: `Read (FD, Epoch'Address, 8)` lendo diretamente de `/dev/ptp` (como seria feito por um powertrain do veículo na vida real) e despejam seus tempos na saída padrão.
+2.  As **VMs 2, 3, 4 e 5** assumem a identidade de Escravas, atuando de forma concorrente para alcançar o Mestre.
+3.  Os processos de aplicação em todas as VMs são puramente neutros. O fluxo de PTP é assíncrono. Sendo neutras, as aplicações apenas executam um `loop` passivo de 1 Hz fazendo leitura na API: `Read (FD, Epoch'Address, 8)` lendo diretamente de `/dev/ptp` (como seria feito por um powertrain do veículo na vida real) e despejam seus tempos na saída padrão.
 
-Nos logs extraídos via serial (`logs/vm_2.log`), pode-se acompanhar com clareza os passos da sincronização de background e o deslocamento de offset do relógio em tempo real, onde as duas máquinas alcançam convergência rapidamente usando apenas a infraestrutura raw socket previamente implementada na Etapa 1.
+Nos logs extraídos via serial (`logs/vm_2.log` a `logs/vm_5.log`), pode-se acompanhar com clareza os passos da sincronização de background e o deslocamento de offset do relógio em tempo real, onde as múltiplas máquinas alcançam convergência usando apenas a infraestrutura raw socket previamente implementada na Etapa 1.
 
 ---
 
@@ -119,4 +119,4 @@ SOLUÇÃO: A arquitetura do *Daemon* de negociação do PTP foi implementada ass
 
 REQUISITO E3.4: Um módulo de kernel deve ser implementado para encapsular o relógio lógico ajustado pelo PTP.
 
-SOLUÇÃO: O módulo de Kernel desenvolvido em C/Ada (`ptp.ko`) cumpre essa exigência integralmente. Ele se registra no SO como o dispositivo `ptp` com capacidade de `read` e `write`. A rotina `ptp_read` atua como o **Relógio Lógico**, devolvendo a soma instantânea do tempo base do kernel mais as variáveis de correção de _drift_. A rotina `ptp_write` provê ao *Daemon* isolado em user-space um canal para depositar pares de *timestamps* resultantes das transações do PTP, mantendo os ajustes lógicos blindados e globais a todo o kernel.
+SOLUÇÃO: O módulo de Kernel desenvolvido em C/Ada (`ptp.ko`) cumpre essa exigência integralmente. Ele se registra no SO como o dispositivo `ptp` com capacidade de `read` e `write`. A rotina `ptp_read` atua como o Relógio Lógico, devolvendo a soma instantânea do tempo base do kernel mais as variáveis de correção de _drift_. A rotina `ptp_write` provê ao *Daemon* isolado em user-space um canal para depositar pares de *timestamps* resultantes das transações do PTP, mantendo os ajustes lógicos blindados e globais a todo o kernel.

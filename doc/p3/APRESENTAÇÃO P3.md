@@ -31,9 +31,9 @@ Abaixo está a proposta de conteúdo e os diagramas Mermaid para você montar os
 
 **Título do Slide:** Arquitetura de Testes: Sincronização PTP (t8 e t9)
 
-*   **Mede a convergência e o Handshake** da rede externa entre 2 VMs ativas.
-*   **VM 1 (Master):** Totalmente passiva e _event-driven_, apenas responde aos estímulos.
-*   **VM 2 (Slave):** Dispara _Timer_Tasks_ periódicas de correção.
+*   **Mede a convergência e o Handshake** da rede externa entre 5 VMs ativas concorrentemente.
+*   **VM 1 (Master):** Totalmente passiva e _event-driven_, apenas responde aos estímulos em broadcast.
+*   **VMs 2 a 5 (Slaves):** Disparam _Timer_Tasks_ periódicas de correção e sincronizam concorrentemente.
 
 *(Copie e cole o diagrama abaixo na sua ferramenta de slides ou visualizador Markdown para gerar a imagem do diagrama de sequência)*
 
@@ -44,9 +44,9 @@ sequenceDiagram
     participant K_M as Kernel Master (/dev/ptp)
     participant Net_M as Daemon Master (NIC)
     
-    participant Net_S as Daemon Slave (NIC)
+    participant Net_S as Daemon Slave (VM N)
     participant K_S as Kernel Slave (/dev/ptp)
-    participant App_S as Aplicação Slave (VM 2)
+    participant App_S as Aplicação Slave (VM N)
 
     Note over App_S, App_M: Aplicações apenas fazem Read() no Kernel a 1Hz
     

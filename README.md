@@ -216,7 +216,7 @@ make stop-vms           # Encerra todas as VMs
 
 | Teste | Descrição | VMs |
 |---|---|---|
-| **t9_ptp_test** | Handshake PTP entre Mestre e Escravo ajustando o Relógio Lógico do SO (módulo `/dev/ptp`) | 2 |
+| **t9_ptp_test** | Handshake PTP entre Mestre e múltiplos Escravos ajustando o Relógio Lógico do SO (módulo `/dev/ptp`) | 5 |
 
 ---
 
