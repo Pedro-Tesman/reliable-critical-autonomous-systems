@@ -23,7 +23,6 @@ package relib.ptpnode is
 
     function Get_Mean_Delay (Self : ptpn) return relib.messages.Timestamp_Diff;
 
-    function Check_Syncplease (Self : in out ptpn) return Boolean;
 private
     type State_Type is (WAIT_SYNC, WAIT_FOLLOW_UP, WAIT_DELAY_RESP);
 

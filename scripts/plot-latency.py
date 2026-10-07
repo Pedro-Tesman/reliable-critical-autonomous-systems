@@ -302,14 +302,6 @@ def main() -> None:
     stats = {tag: compute_stats(vals) for tag, vals in results.items()}
     print_stats_table(stats)
 
-    try:
-        with open(Path(args.logs_dir) / "vm_2.log") as f:
-            for line in f:
-                if "[DEBUG_PTP_DELAY]" in line:
-                    print(line.strip())
-    except Exception:
-        pass
-
     out = Path(args.out_dir)
 
     if not args.no_plots:
