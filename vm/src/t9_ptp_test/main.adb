@@ -20,13 +20,13 @@ procedure Main is
     Node : relib.ptpnode.ptpn;
 begin
     if VM_ID = 1 then
-        Put_Line ("[INIT] VM 1 atuando como MESTRE PTP.");
+        Put_Line ("[INIT] VM 1 atuando como ALFA PTP.");
         Node.Init (Is_Master => True);
     else
         Put_Line
            ("[INIT] VM"
             & Integer'Image (VM_ID)
-            & " atuando como ESCRAVO PTP.");
+            & " atuando como BETA PTP.");
         Node.Init (Is_Master => False);
     end if;
 
