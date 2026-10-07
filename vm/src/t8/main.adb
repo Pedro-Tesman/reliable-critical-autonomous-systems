@@ -1,12 +1,13 @@
-with Ada.Text_IO;             use Ada.Text_IO;
+with Ada.Text_IO;  use Ada.Text_IO;
 with Ada.Environment_Variables;
-with Interfaces.C;            use Interfaces.C;
-with RawSockets;              use RawSockets;
+with Interfaces.C; use Interfaces.C;
+with RawSockets;   use RawSockets;
 with relib.ptpnode;
 
 procedure Main is
     function Get_VM_ID return Integer is
-        S : constant String := Ada.Environment_Variables.Value ("SO2_VM_ID", "1");
+        S : constant String :=
+           Ada.Environment_Variables.Value ("SO2_VM_ID", "1");
     begin
         return Integer'Value (S);
     exception
@@ -22,7 +23,10 @@ begin
         Put_Line ("[INIT] VM 1 atuando como MESTRE PTP.");
         Node.Init (Is_Master => True);
     else
-        Put_Line ("[INIT] VM" & Integer'Image (VM_ID) & " atuando como ESCRAVO PTP.");
+        Put_Line
+           ("[INIT] VM"
+            & Integer'Image (VM_ID)
+            & " atuando como ESCRAVO PTP.");
         Node.Init (Is_Master => False);
     end if;
 
@@ -38,12 +42,18 @@ begin
         if FD /= -1 then
             loop
                 N := Read (FD, Epoch'Address, 8);
-                Put_Line ("[APP VM" & Integer'Image (VM_ID) & "] Relogio PTP = " & unsigned_long'Image (Epoch));
+                Put_Line
+                   ("[APP VM"
+                    & Integer'Image (VM_ID)
+                    & "] Relogio PTP = "
+                    & unsigned_long'Image (Epoch));
                 delay 1.0;
             end loop;
         else
             Put_Line ("Falha ao abrir /dev/ptp. Mantendo daemon vivo...");
-            loop delay 10.0; end loop;
+            loop
+                delay 10.0;
+            end loop;
         end if;
     end;
 

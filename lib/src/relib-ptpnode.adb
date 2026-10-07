@@ -1,35 +1,31 @@
-with RawSockets; use RawSockets;
-with Ada.Text_IO; use Ada.Text_IO;
-with relib.messages; use relib.messages;
-with relib.ethernet; use relib.ethernet;
+with RawSockets;              use RawSockets;
+with relib.messages;          use relib.messages;
+with relib.ethernet;          use relib.ethernet;
 with Ada.Unchecked_Conversion;
 with System.Storage_Elements; use System.Storage_Elements;
 
 package body relib.ptpnode is
 
     subtype Msg_Buffer is Storage_Array (1 .. 64);
-    
-    function To_Id (A : relib.messages.Address) return String is
-    begin
-        return Integer'Image (Integer (A.Paddr (5)));
-    end To_Id;
 
     function Now_Ts (FD : int) return Timestamp is
         Epoch : Timestamp;
-        N : unsigned_short;
+        N     : unsigned_short;
     begin
         if FD = -1 then
             return 0;
         end if;
         N := Read (FD, Epoch'Address, 8);
-        
+
         if N = 8 then
             return Epoch;
         end if;
         return 0;
     end Now_Ts;
 
-    procedure Update_Kernel_Clock (Self : in out ptpn; T1, T2 : Timestamp; FD : int) is
+    procedure Update_Kernel_Clock
+       (Self : in out ptpn; T1, T2 : Timestamp; FD : int)
+    is
         pragma Unreferenced (Self);
         val : aliased TSPair;
         N   : unsigned_short;
@@ -42,33 +38,37 @@ package body relib.ptpnode is
         end if;
     end Update_Kernel_Clock;
 
-    overriding procedure Update
-      (Self      : in out ptpn;
-       Condition : in     relib.ethernet.ProtocolNumber;
-       Data      : in     NETNIC.FrameBuffer_Access) is
-        
-        Msg_Arr : Msg_Buffer;
+    overriding
+    procedure Update
+       (Self      : in out ptpn;
+        Condition : in relib.ethernet.ProtocolNumber;
+        Data      : in NETNIC.FrameBuffer_Access)
+    is
+
+        Msg_Arr  : Msg_Buffer;
         Msg_Type : Msg_Type_Enum;
-        B : Integer;
+        B        : Integer;
         pragma Unreferenced (B);
     begin
         declare
-            Copy_Len : constant Storage_Offset := Storage_Offset'Min (Msg_Arr'Length, Data.Data'Length);
+            Copy_Len : constant Storage_Offset :=
+               Storage_Offset'Min (Msg_Arr'Length, Data.Data'Length);
         begin
-            Msg_Arr (1 .. Copy_Len) := Data.Data (Data.Data'First .. Data.Data'First + Copy_Len - 1);
+            Msg_Arr (1 .. Copy_Len) :=
+               Data.Data (Data.Data'First .. Data.Data'First + Copy_Len - 1);
         end;
-        
+
         declare
             Pmsg : PTP_Message;
             for Pmsg'Address use Msg_Arr'Address;
         begin
             Msg_Type := Pmsg.MsgType;
-            
+
             if Self.Is_Master then
                 if Msg_Type = SYNCPLEASE then
                     declare
                         Payload : Storage_Array (0 .. PTP_Message'Size);
-                        S_Msg : PTP_Message;
+                        S_Msg   : PTP_Message;
                         for S_Msg'Address use Payload'Address;
                     begin
                         -- If already syncing, return
@@ -77,51 +77,58 @@ package body relib.ptpnode is
 
                         S_Msg.MsgType := SYNC;
                         S_Msg.ts := Now_Ts (self.FD);
-                        
+
                         -- Put_Line ("[ALPHA 1] <- SYNCPLEASE (from VM" & "?" & ") | => Iniciando rodada, enviando SYNC");
-                        B := Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
+                        B :=
+                           Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
                     end;
                 elsif Msg_Type = DELAY_REQ then
                     declare
                         Payload : Storage_Array (0 .. PTP_Message'Size);
-                        Resp : PTP_Message;
+                        Resp    : PTP_Message;
                         for Resp'Address use Payload'Address;
-                    begin                  
+                    begin
                         Resp.MsgType := DELAY_RESP;
                         Resp.ts := Now_Ts (self.FD);
 
                         -- Put_Line ("[ALPHA 1] <- DELAY_REQ (from VM" & "?" & ") | => Respondendo DELAY_RESP");
-                        B := Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
+                        B :=
+                           Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
                     end;
                 end if;
             else
                 if Msg_Type = SYNC then
                     declare
                         Payload : Storage_Array (0 .. PTP_Message'Size);
-                        Req : PTP_Message;
+                        Req     : PTP_Message;
                         for Req'Address use Payload'Address;
                     begin
-                        if Self.State /= WAIT_SYNC then return; end if;
-                        
+                        if Self.State /= WAIT_SYNC then
+                            return;
+                        end if;
+
                         -- Put_Line ("[BETA" & To_Id ((Paddr => Self.nic.addr, Port_Num => 0)) & "] <- SYNC (target VM" & "?" & ") | Action: Enviando DELAY_REQ");
-                        
+
                         Self.T2 := Now_Ts (self.FD);
                         Self.State := WAIT_DELAY_RESP;
                         Self.Time_Since_Last := 0;
-                        
+
                         Self.T1 := Pmsg.ts;
                         Req.MsgType := DELAY_REQ;
-                        
+
                         Update_Kernel_Clock (Self, Self.T1, Self.T2, self.FD);
-                        
-                        B := Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
+
+                        B :=
+                           Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
                         Self.T3 := Now_Ts (self.FD);
                     end;
                 elsif Msg_Type = DELAY_RESP then
                     declare
                         Diff_Ms_D, Diff_Sm_D : Timestamp_Diff;
                     begin
-                        if Self.State /= WAIT_DELAY_RESP then return; end if;
+                        if Self.State /= WAIT_DELAY_RESP then
+                            return;
+                        end if;
 
                         Self.T4 := Pmsg.ts;
                         Diff_Ms_D := Self.T2 - Self.T1;
@@ -131,7 +138,7 @@ package body relib.ptpnode is
                         -- Put_Line ("[BETA" & To_Id ((Paddr => Self.nic.addr, Port_Num => 0)) & "] <- DELAY_RESP | Action: Sincronizando relogio");
                         Update_Kernel_Clock (Self, Self.T3, Self.T4, self.FD);
                         -- Put_Line ("[BETA" & To_Id ((Paddr => Self.nic.addr, Port_Num => 0)) & "] Delay: " & Self.Mean_Delay'Image);
-                        
+
                         Self.State := WAIT_SYNC;
                         Self.Time_Since_Last := 0;
                     end;
@@ -140,7 +147,8 @@ package body relib.ptpnode is
         end;
     end Update;
 
-    procedure Init (Self : aliased in out ptpn; Is_Master : Boolean := False) is
+    procedure Init (Self : aliased in out ptpn; Is_Master : Boolean := False)
+    is
     begin
         Self.FD := Open ("/dev/ptp", 2, 2);
         Self.Is_Master := Is_Master;
@@ -151,14 +159,28 @@ package body relib.ptpnode is
         end if;
     end Init;
 
-    function To_ptpn_Access is new Ada.Unchecked_Conversion (System.Address, ptpn_Access);
+    function To_ptpn_Access is new
+       Ada.Unchecked_Conversion (System.Address, ptpn_Access);
+
+    function Get_Mean_Delay (Self : ptpn) return relib.messages.Timestamp_Diff
+    is
+    begin
+        return Self.Mean_Delay;
+    end Get_Mean_Delay;
+
+    function Check_Syncplease (Self : in out ptpn) return Boolean is
+        Result : constant Boolean := Self.Syncplease_Fired;
+    begin
+        Self.Syncplease_Fired := False;
+        return Result;
+    end Check_Syncplease;
 
     task body Timer_Task is
-        Owner : ptpn_Access := null;
-        Msg   : PTP_Message;
+        Owner   : ptpn_Access := null;
+        Msg     : PTP_Message;
         Payload : Storage_Array (0 .. PTP_Message'Size);
         for Msg'Address use Payload'Address;
-        B     : Integer;
+        B       : Integer;
         pragma Unreferenced (B);
     begin
         accept Start (Ow : System.Address) do
@@ -168,15 +190,16 @@ package body relib.ptpnode is
         loop
             Owner.Time_Since_Last := Owner.Time_Since_Last + 100;
 
-            if Owner.State = WAIT_SYNC and then Owner.Time_Since_Last >= 1000 then
+            if Owner.State = WAIT_SYNC and then Owner.Time_Since_Last >= 1000
+            then
                 Msg.MsgType := SYNCPLEASE;
+                Owner.Syncplease_Fired := True;
 
-                Put_Line ("[BETA" & To_Id ((Paddr => Owner.nic.addr, Port_Num => 0)) & "] Last delay: " & Owner.Mean_Delay'Image);
-
-                Put_Line ("[BETA" & To_Id ((Paddr => Owner.nic.addr, Port_Num => 0)) & "] => Disparando SYNCPLEASE (to ALPHA)");
                 B := Owner.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
                 Owner.Time_Since_Last := 0;
-            elsif Owner.State /= WAIT_SYNC and then Owner.Time_Since_Last >= 5000 then
+            elsif Owner.State /= WAIT_SYNC
+               and then Owner.Time_Since_Last >= 5000
+            then
                 Owner.State := WAIT_SYNC;
                 Owner.Time_Since_Last := 1000;
             end if;
