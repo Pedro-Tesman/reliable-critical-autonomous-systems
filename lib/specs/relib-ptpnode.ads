@@ -38,6 +38,7 @@ private
         State     : State_Type := WAIT_SYNC;
         FD        : int := -1;
 
+        last_sp : relib.messages.Timestamp := 0;
         T1, T2, T3, T4   : relib.messages.Timestamp := 0;
         Mean_Delay       : relib.messages.Timestamp_Diff := 0;
         Time_Since_Last  : Natural := 0;

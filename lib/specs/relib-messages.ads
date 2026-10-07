@@ -25,6 +25,7 @@ package relib.messages is
     type PTP_Message is record
         origin : Address;
         ts : Timestamp;
+        target : Address;
         MsgType : Msg_Type_Enum;
     end record;
 

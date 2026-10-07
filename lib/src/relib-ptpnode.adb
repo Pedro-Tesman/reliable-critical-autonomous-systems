@@ -64,7 +64,7 @@ package body relib.ptpnode is
             for Pmsg'Address use Msg_Arr'Address;
         begin
             Msg_Type := Pmsg.MsgType;
-
+            Put_Line (Msg_Type'Image);
             if Self.Is_Master then
                 if Msg_Type = SYNCPLEASE then
                     declare
@@ -72,11 +72,14 @@ package body relib.ptpnode is
                         S_Msg   : PTP_Message;
                         for S_Msg'Address use Payload'Address;
                     begin
-                        S_Msg.MsgType := SYNC;
-                        S_Msg.ts := Now_Ts (self.FD);
+                        if Now_Ts (Self.FD) - self.last_sp > Timestamp (500) then
+                            S_Msg.MsgType := SYNC;
+                            S_Msg.ts := Now_Ts (self.FD);
 
-                        Put_Line ("[ALPHA 1] <- SYNCPLEASE (from VM" & "?" & ") | => Iniciando rodada, enviando SYNC");
-                        B := Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
+                            -- Put_Line ("[ALPHA 1] <- SYNCPLEASE (from VM" & "?" & ") | => Iniciando rodada, enviando SYNC");
+                            B := Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
+                            self.last_sp := Now_Ts (self.FD);
+                        end if;
                     end;
                 elsif Msg_Type = DELAY_REQ then
                     declare
@@ -85,9 +88,10 @@ package body relib.ptpnode is
                         for Resp'Address use Payload'Address;
                     begin
                         Resp.MsgType := DELAY_RESP;
+                        Resp.target := Pmsg.origin;
                         Resp.ts := Now_Ts (self.FD);
 
-                        Put_Line ("[ALPHA 1] <- DELAY_REQ (from VM" & "?" & ") | => Respondendo DELAY_RESP");
+                        -- Put_Line ("[ALPHA 1] <- DELAY_REQ (from VM" & "?" & ") | => Respondendo DELAY_RESP");
                         B := Self.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
                     end;
                 end if;
@@ -101,15 +105,14 @@ package body relib.ptpnode is
                         if Self.State /= WAIT_SYNC then
                             return;
                         end if;
-
-                        Put_Line ("[BETA" & "?" & "] <- SYNC (target VM" & "?" & ") | Action: Enviando DELAY_REQ");
-
                         Self.T2 := Now_Ts (self.FD);
-                        Self.State := WAIT_DELAY_RESP;
-                        Self.Time_Since_Last := 0;
 
+                        -- Put_Line ("[BETA" & "?" & "] <- SYNC (target VM" & "?" & ") | Action: Enviando DELAY_REQ");
+
+                        Self.State := WAIT_DELAY_RESP;
                         Self.T1 := Pmsg.ts;
                         Req.MsgType := DELAY_REQ;
+                        Req.origin := (self.nic.addr, 0);
 
                         Update_Kernel_Clock (Self, Self.T1, Self.T2, self.FD);
 
@@ -120,21 +123,22 @@ package body relib.ptpnode is
                     declare
                         Diff_Ms_D, Diff_Sm_D : Timestamp_Diff;
                     begin
-                        if Self.State /= WAIT_DELAY_RESP then
-                            return;
+                        if Pmsg.target.Paddr = self.nic.addr then
+                            if Self.State /= WAIT_DELAY_RESP then
+                                return;
+                            end if;
+
+                            Self.T4 := Pmsg.ts;
+                            Diff_Ms_D := Self.T2 - Self.T1;
+                            Diff_Sm_D := Self.T4 - Self.T3;
+                            Self.Mean_Delay := (Diff_Ms_D - Diff_Sm_D) / 2;
+
+                            -- Put_Line ("[BETA" & "?" & "] <- DELAY_RESP | Action: Sincronizando relogio");
+                            Update_Kernel_Clock (Self, Self.T3, Self.T4, self.FD);
+                            -- Put_Line ("[BETA" & "?" & "] Delay: " & Self.Mean_Delay'Image);
+
+                            Self.State := WAIT_SYNC;
                         end if;
-
-                        Self.T4 := Pmsg.ts;
-                        Diff_Ms_D := Self.T2 - Self.T1;
-                        Diff_Sm_D := Self.T4 - Self.T3;
-                        Self.Mean_Delay := (Diff_Ms_D - Diff_Sm_D) / 2;
-
-                        Put_Line ("[BETA" & "?" & "] <- DELAY_RESP | Action: Sincronizando relogio");
-                        Update_Kernel_Clock (Self, Self.T3, Self.T4, self.FD);
-                        Put_Line ("[BETA" & "?" & "] Delay: " & Self.Mean_Delay'Image);
-
-                        Self.State := WAIT_SYNC;
-                        Self.Time_Since_Last := 0;
                     end;
                 end if;
             end if;
@@ -190,10 +194,10 @@ package body relib.ptpnode is
         if dt < 0.1 then dt := 0.1; end if;
         if dt > 7.0 then dt := 7.0; end if;
 
-        Put_Line ("Dt: " & dt'Image);
+        -- Put_Line ("Dt: " & dt'Image);
         loop
             Msg.MsgType := SYNCPLEASE;
-            Put_Line ("[BETA" & "?" & "] => Disparando SYNCPLEASE (to ALPHA)");
+            -- Put_Line ("[BETA" & "?" & "] => Disparando SYNCPLEASE (to ALPHA)");
             B := Owner.nic.send (Broadcast.Paddr, PROTO_PTP, Payload);
             delay Duration (dt);
         end loop;
