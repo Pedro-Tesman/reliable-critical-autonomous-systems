@@ -64,7 +64,7 @@ package body relib.ptpnode is
             for Pmsg'Address use Msg_Arr'Address;
         begin
             Msg_Type := Pmsg.MsgType;
-            Put_Line (Msg_Type'Image);
+            -- Put_Line (Msg_Type'Image);
             if Self.Is_Master then
                 if Msg_Type = SYNCPLEASE then
                     declare
