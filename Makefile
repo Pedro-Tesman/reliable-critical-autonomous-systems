@@ -5,9 +5,12 @@ NUM_VMS     ?= 5
 
 TESTS ?= $(shell ls -d vm/src/t*/ 2>/dev/null | xargs -n1 basename 2>/dev/null | sort -V)
 
-all: clean-logs
+all: clean-logs create-disk
 	$(MAKE) run-all
 	$(MAKE) plot
+
+create-disk:
+	./scripts/create-disk.sh
 
 build-test:
 	@test -n "$(TEST)" || (echo "[ERRO] TEST nao definido"; exit 1)
@@ -118,6 +121,7 @@ clean-logs:
 
 clean:
 	rm -rf build/*
+	rm vm/disk/root.img
 
 .PHONY: all \
         build-test install-test execute-test run-one run-all list-tests \

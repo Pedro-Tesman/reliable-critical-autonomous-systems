@@ -82,4 +82,4 @@ doc/latency_hist.png
 doc/latency_cdf.png
 
 # ignore disk image release
-vm/disk/rootfs.img
+*.img
