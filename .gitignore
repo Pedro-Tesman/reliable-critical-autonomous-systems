@@ -18,6 +18,8 @@ config/
 *.cmd
 *.symvers
 *.order
+*.stderr
+*.stdout
 
 # Precompiled Headers
 *.gch
