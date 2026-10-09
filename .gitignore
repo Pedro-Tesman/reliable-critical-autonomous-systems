@@ -10,6 +10,14 @@ config/
 *.lo
 *.o
 *.obj
+*.ali
+
+# Module building resources
+*.mod
+*.mod.c
+*.cmd
+*.symvers
+*.order
 
 # Precompiled Headers
 *.gch
@@ -43,6 +51,10 @@ build/
 Build/
 build-*/
 .venv/
+
+# GNAT backup files
+.#*#
+
 # Temporary files
 *.tmp
 *.log
@@ -62,8 +74,10 @@ __pycache__/
 log/
 .vscode/
 
-# ignore latency boxplot
+# ignore all plots
 doc/latency_boxplot.png
+doc/latency_hist.png
+doc/latency_cdf.png
 
 # ignore disk image release
 vm/disk/rootfs.img

@@ -1,0 +1,1 @@
+#define UTS_VERSION "#23 PREEMPT_RT Thu Oct  8 22:32:51 -03 2026"

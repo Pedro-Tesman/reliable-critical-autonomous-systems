@@ -1,1 +1,0 @@
-savedcmd_ptp.ko := ld -r -m elf_x86_64 -z noexecstack --no-warn-rwx-segments --build-id=sha1  -T /home/pedro-tesman/Curso/so2/kernel/linux/scripts/module.lds -o ptp.ko ptp.o ptp.mod.o .module-common.o
