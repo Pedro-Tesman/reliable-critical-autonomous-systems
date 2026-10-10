@@ -39,15 +39,6 @@ KMOD_RT_DIR            := $(MODULES_KMOD_RT_DIR)
 KMOD_RT_ADAINCLUDE_DIR := $(KMOD_RT_DIR)/adainclude
 KMOD_RT_ADALIB_DIR     := $(KMOD_RT_DIR)/adalib
 
-PTP_DIR       := $(MODULES_PTP_DIR)
-PTP_OBJ_DIR   := $(PTP_DIR)/obj
-PTP_SPECS_DIR := $(PTP_DIR)/specs
-PTP_SRC_DIR   := $(PTP_DIR)/src
-
-DOC_P1_DIR := $(DOC_DIR)/p1
-DOC_P2_DIR := $(DOC_DIR)/p2
-DOC_P3_DIR := $(DOC_DIR)/p3
-
 SRC_TEST_DIRS := \
     $(TEST_SRC_DIR)/t1 $(TEST_SRC_DIR)/t2 $(TEST_SRC_DIR)/t3 \
     $(TEST_SRC_DIR)/t4 $(TEST_SRC_DIR)/t5 $(TEST_SRC_DIR)/t6 \
@@ -68,7 +59,7 @@ GENERATED_DIRS := \
 
 TESTS ?= $(shell ls -d $(TEST_SRC_DIR)/t*/ 2>/dev/null | xargs -n1 basename 2>/dev/null | sort -V)
 
-all: clean-logs create-disk
+all: clean-logs
 	$(MAKE) run-all
 	$(MAKE) plot
 
