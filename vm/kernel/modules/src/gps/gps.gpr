@@ -1,0 +1,23 @@
+project gps is
+    for create_missing_dirs use "true";
+    for languages use ("ada");
+    for source_dirs use ("src", "specs");
+    for object_dir use "obj";
+
+    for Runtime ("Ada") use project'Project_Dir & "../../kmod-rt";
+
+    package binder is
+        for default_switches ("ada") use ("-nostdlib");
+    end binder;
+
+package Compiler is
+      for Default_Switches ("Ada") use (
+        "-O2",
+	"-gnatp",
+        "-mno-red-zone",
+        "-mno-sse",
+        "-mno-mmx",
+        "-fno-stack-protector"
+	);
+	end Compiler;
+end gps;

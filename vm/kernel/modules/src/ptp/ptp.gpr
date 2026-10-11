@@ -4,7 +4,7 @@ project ptp is
     for source_dirs use ("src", "specs");
     for object_dir use "obj";
 
-    for Runtime ("Ada") use project'Project_Dir & "../kmod-rt";
+    for Runtime ("Ada") use project'Project_Dir & "../../kmod-rt";
 
     package binder is
         for default_switches ("ada") use ("-nostdlib");
