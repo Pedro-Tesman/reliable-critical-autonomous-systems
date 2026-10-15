@@ -1,3 +1,5 @@
+QEMU	:= ./qemu-system-x86_64
+
 # Test params #
 VM_WAIT     := 8
 NUM_VMS     ?= 5
@@ -111,11 +113,13 @@ list-tests:
 up-vms-append:
 	mkdir -p $(LOGS_DIR)
 	for i in $$(seq 1 $(NUM_VMS)); do \
-	qemu-system-x86_64 -cpu host -enable-kvm -m 128M \
+	$(QEMU) -cpu host -enable-kvm -m 128M \
+	  -L ../qemu/pc-bios \
 	  -kernel $(VM_KERNEL_DIR)/bzImage \
 	  -hda $(VM_DISK_DIR)/rootfs.img \
 	  -append "root=/dev/sda console=ttyS0 earlyprintk=serial rw init=/init so2.vm_id=$$i" \
 	  -device virtio-net-pci,netdev=net0,mac=52:54:00:12:34:5$$i \
+	  -device gps-dev \
 	  -netdev socket,id=net0,mcast=230.0.0.1:1234 \
 	  -daemonize -snapshot -display none \
 	  -chardev file,id=char0,path=$(LOGS_DIR)/vm_$$i.log,append=on -serial chardev:char0 ; \
@@ -124,7 +128,8 @@ up-vms-append:
 up-vms:
 	mkdir -p $(LOGS_DIR)
 	for i in $$(seq 1 $(NUM_VMS)); do \
-	qemu-system-x86_64 -cpu host -enable-kvm -m 128M \
+	$(QEMU) -cpu host -enable-kvm -m 128M \
+	  -L ../qemu/pc-bios \
 	  -kernel $(VM_KERNEL_DIR)/bzImage \
 	  -hda $(VM_DISK_DIR)/rootfs.img \
 	  -append "root=/dev/sda console=ttyS0 earlyprintk=serial rw init=/init so2.vm_id=$$i" \
@@ -135,7 +140,8 @@ up-vms:
 	done
 
 up-vm:
-	qemu-system-x86_64 -cpu host -enable-kvm -m 128M \
+	$(QEMU) -cpu host -enable-kvm -m 128M \
+	  -L ../qemu/pc-bios \
 	  -kernel $(VM_KERNEL_DIR)/bzImage \
 	  -hda $(VM_DISK_DIR)/rootfs.img \
 	  -append "root=/dev/sda console=ttyS0 earlyprintk=serial rw init=/init so2.vm_id=1" \
