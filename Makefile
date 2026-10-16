@@ -61,7 +61,7 @@ GENERATED_DIRS := \
 
 TESTS ?= $(shell ls -d $(TEST_SRC_DIR)/t*/ 2>/dev/null | xargs -n1 basename 2>/dev/null | sort -V)
 
-all: clean-logs
+all: clean-logs create-disk
 	$(MAKE) run-all
 	$(MAKE) plot
 
