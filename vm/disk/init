@@ -24,6 +24,7 @@ ip link
 echo
 
 insmod ./ptp.ko
+insmod ./gps.ko
 
 if [ -x /student/app ]; then
     echo "Starting /student/app ..."

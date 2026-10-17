@@ -7,15 +7,11 @@
 #include <linux/device.h>
 #include <linux/uaccess.h>
 #include <linux/types.h>
+#include <linux/io.h>
 
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("gnOSis GPS");
 MODULE_AUTHOR("ChatGPT");
-
-struct position {
-    s64 x;
-    s64 y;
-};
 
 extern void ada_init_module(void);
 extern void ada_cleanup_module(void);
@@ -33,21 +29,22 @@ static dev_t        gps_dev;
 static struct cdev  gps_cdev;
 static struct class *gps_class;
 
+static void __iomem *virtgps_addr;
+
 static ssize_t gps_read(struct file *f, char __user *buf, size_t len, loff_t *off)
 {
-    struct position pos;
-    u64 now;
-
-    if (len < sizeof(pos))
+    if (len < sizeof(u32))
         return -EINVAL;
 
-    now = div_u64(ktime_get_real_ns(), 1000);
-    ada_read_position(&pos.x, &pos.y, now);
+    s32 lat, lon;
 
-    if (copy_to_user(buf, &pos, sizeof(pos)))
+    lat = readl(virtgps_addr + 0x00);
+    lon = readl(virtgps_addr + 0x04);
+
+    if (copy_to_user(buf, &lat, sizeof(u32)))
         return -EFAULT;
 
-    return sizeof(pos);
+    return sizeof(u32);
 }
 
 static int gps_open(struct inode *inode, struct file *f)    { return 0; }
@@ -60,11 +57,19 @@ static const struct file_operations gps_fops = {
     .release = gps_release,
 };
 
+#define GPS_BASE 0xFEB00000
+#define GPS_SIZE 0x0000000000000008
+
 static int __init gps_kernel_init(void)
 {
     int ret;
 
-    pr_info("gps: init\n");
+    pr_info("gps: init rsrsrsrsrs\n");
+
+    virtgps_addr = ioremap(GPS_BASE, GPS_SIZE);
+
+    if(virtgps_addr == NULL)
+	pr_info("gps: deu ruim\n");
 
     ret = alloc_chrdev_region(&gps_dev, 0, 1, DEVICE_NAME);
     if (ret < 0) {
@@ -95,7 +100,7 @@ static int __init gps_kernel_init(void)
         return -ENODEV;
     }
 
-    ada_init_module();
+//    ada_init_module();
     return 0;
 }
 
