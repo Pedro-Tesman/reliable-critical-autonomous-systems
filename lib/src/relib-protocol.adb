@@ -1,7 +1,8 @@
 package body relib.protocol is
 
     -- package global, 'flavour' static
-    Shared_Observed : Proto_Observed.Conditionally_Data_Observed (Max_Observers);
+    Shared_Observed :
+       Proto_Observed.Conditionally_Data_Observed (Max_Observers);
 
     procedure Init (Self : in out Protocol) is
     begin
@@ -16,11 +17,10 @@ package body relib.protocol is
     end Close;
 
     function Send
-      (Self     : in out Protocol;
-       To : Address;
-       Payload  : Storage_Array) return Integer
+       (Self : in out Protocol; To : Address; Payload : Storage_Array)
+        return Integer
     is
-        Buf        : FrameBuffer_Access;
+        Buf : FrameBuffer_Access;
     begin
         Buf := Self.Nic.alloc (Message'Size);
         if Buf = null then
@@ -44,10 +44,12 @@ package body relib.protocol is
     end Send;
 
     function Receive
-      (Self    : in out Protocol;
-       Buf     : FrameBuffer_Access;
-       From    : out Address;
-       Payload : out Storage_Array) return Integer
+       (Self      : in out Protocol;
+        Buf       : FrameBuffer_Access;
+        From      : out Address;
+        Timestamp : out relib.messages.Timestamp;
+        Pos       : out Position;
+        Payload   : out Storage_Array) return Integer
     is
         Local_Buf   : FrameBuffer_Access := Buf;
         Raw         : Storage_Array (0 .. (Message'Size / 8) - 1);
@@ -60,7 +62,8 @@ package body relib.protocol is
         end if;
 
         N := Self.Nic.unmarshal (Local_Buf, Raw);
-        if N < 2 then --@TODO
+        if N < 2 then
+            --@TODO
             Self.Nic.free (Local_Buf);
             From := No_Address;
             return -1;
@@ -76,6 +79,8 @@ package body relib.protocol is
             for Msg'Address use Buf.Data'Address;
         begin
             From := Msg.origin;
+            Timestamp := Msg.ts;
+            Pos := Msg.ps;
             Payload := Msg.data (0 .. Payload'Length - 1);
         end;
 
@@ -83,6 +88,19 @@ package body relib.protocol is
 
         Self.Nic.free (Local_Buf);
         return Payload_Len;
+    end Receive;
+
+    -- deixado aqui por compatibilidade entre os testes antigos
+    function Receive
+       (Self    : in out Protocol;
+        Buf     : FrameBuffer_Access;
+        From    : out Address;
+        Payload : out Storage_Array) return Integer
+    is
+        ts  : relib.messages.Timestamp;
+        pos : relib.messages.Position;
+    begin
+        return Self.Receive (Buf, From, ts, pos, Payload);
     end Receive;
 
     procedure Attach (Obs : Observer_Access; Addr : Address) is
@@ -95,10 +113,11 @@ package body relib.protocol is
         Shared_Observed.Detach (Obs, Addr.Port_Num);
     end Detach;
 
-    overriding procedure Update
-      (Self      : in out Protocol;
-       Condition : in     ProtocolNumber;
-       Data      : in     FrameBuffer_Access)
+    overriding
+    procedure Update
+       (Self      : in out Protocol;
+        Condition : in ProtocolNumber;
+        Data      : in FrameBuffer_Access)
     is
         Local_Buf : FrameBuffer_Access := Data;
         Dst_Port  : Port;
@@ -115,7 +134,7 @@ package body relib.protocol is
         end;
 
         if not Shared_Observed.Notify (Dst_Port, Data) then
-                Self.Nic.free (Local_Buf);
+            Self.Nic.free (Local_Buf);
         end if;
     end Update;
 
