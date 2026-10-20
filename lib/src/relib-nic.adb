@@ -1,4 +1,5 @@
 with Interfaces.C; use Interfaces.C;
+with RawSockets;
 with relib.messages;
 
 package body relib.nic is
@@ -29,6 +30,8 @@ package body relib.nic is
     end stats;
 
     procedure init (self : in out NIC) is
+        Path_ptp  : constant char_array := To_C ("/dev/ptp");
+        Path_gps  : constant char_array := To_C ("/dev/gps");
     begin
         self.eng.open;
         self.addr := self.eng.get_mac;
@@ -37,7 +40,9 @@ package body relib.nic is
             self.buffer (I).In_Use := False;
         end loop;
 
-        -- Passing the pointer of the instance to the task
+        self.tfd := RawSockets.Open (Path_ptp, 2, 2);
+        self.sfd := RawSockets.Open (Path_gps, 2, 2);
+
         self.Rx_Task.Start (self'Unchecked_Access);
     end init;
 
@@ -94,6 +99,16 @@ package body relib.nic is
 
         Dst  := relib.messages.Broadcast.Paddr;
         Prot := relib.ethernet.PROTO_INTERNAL;
+
+        declare
+            Msg : relib.messages.Message;
+            for Msg'Address use Buf.Data'Address;
+            Result : unsigned_short;
+            pragma Unreferenced (Result);
+        begin
+            Result := RawSockets.read (self.tfd, Msg.ts'Address, 8);
+            Result := RawSockets.read (self.sfd, Msg.ps'Address, 8);
+        end;
 
         self.eng.send (Dst, Prot, Buf.Data, Result);
 

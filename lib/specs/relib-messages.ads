@@ -29,6 +29,15 @@ package relib.messages is
         MsgType : Msg_Type_Enum;
     end record;
 
+    type axis is range -2**31 .. 2**31 - 1;
+    for axis'Size use 32;
+
+    type Position is record
+        x : axis;
+        y : axis;
+    end record;
+    for Position'Size use 64;
+
     No_Address : constant Address := (Paddr => (others => 0), Port_Num => 0);
     Broadcast  : constant Address := (Paddr => (others => 16#FF#), Port_Num => 0);
 
@@ -36,6 +45,8 @@ package relib.messages is
 
     type Message is record
         origin : Address;
+        ts : Timestamp;
+        ps : Position;
         data : Storage_Array (0 .. Storage_Offset (MTU - Address'Size));
     end record;
 end relib.messages;

@@ -1,3 +1,4 @@
+with Interfaces.C;
 with relib.engine;
 with System;
 with obslib;
@@ -80,13 +81,15 @@ package relib.nic is
     end Receive_Data_Task;
 
     type NIC (Max_Observers : Positive; Buffer_Size : Positive) is
-        limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
-            addr         : PhysicalAddress;
-            buffer       : aliased FrameBuffer_Pool (1 .. Buffer_Size);
-            eng          : Engine;
-            Rx_Task      : Receive_Data_Task;
-            Stats        : relib.nic.stats.Statistics;
-        end record;
+    limited new NIC_Observed.Conditionally_Data_Observed (Max_Observers) with record
+        addr         : PhysicalAddress;
+        buffer       : aliased FrameBuffer_Pool (1 .. Buffer_Size);
+        eng          : Engine;
+        Rx_Task      : Receive_Data_Task;
+        Stats        : relib.nic.stats.Statistics;
+        tfd          : Interfaces.C.int;
+        sfd          : Interfaces.C.Int;
+    end record;
 
     procedure init (self : in out NIC);
     procedure close (self : in out NIC);
