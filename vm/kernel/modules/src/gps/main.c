@@ -31,20 +31,25 @@ static struct class *gps_class;
 
 static void __iomem *virtgps_addr;
 
+struct gps_position {
+    s32 lat;
+    s32 lon;
+};
+
 static ssize_t gps_read(struct file *f, char __user *buf, size_t len, loff_t *off)
 {
-    if (len < sizeof(u32))
+    struct gps_position pos;
+
+    if (len < sizeof(pos))
         return -EINVAL;
 
-    s32 lat, lon;
+    pos.lat = readl(virtgps_addr + 0x00);
+    pos.lon = readl(virtgps_addr + 0x04);
 
-    lat = readl(virtgps_addr + 0x00);
-    lon = readl(virtgps_addr + 0x04);
-
-    if (copy_to_user(buf, &lat, sizeof(u32)))
+    if (copy_to_user(buf, &pos, sizeof(pos)))
         return -EFAULT;
 
-    return sizeof(u32);
+    return sizeof(pos);
 }
 
 static int gps_open(struct inode *inode, struct file *f)    { return 0; }

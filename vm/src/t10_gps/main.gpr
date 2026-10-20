@@ -1,0 +1,25 @@
+with "../../../relib.gpr"; 
+
+project Main is
+   for Source_Dirs use (".");
+   for Object_Dir use "../../../build/obj";
+   for Exec_Dir use "../../../build/bin";
+   for Main use ("main.adb");
+
+   package Compiler is
+      for Switches ("Ada") use (
+                                  "-O2",
+                                  "-gnata",
+                                  "-gnatwa",  -- equivalente ao -Wall
+                                  "-gnatw.a" -- equivalente ao -Wextra
+                                 );
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-static");
+   end Binder;
+
+   package Linker is
+      for Switches ("Ada") use ("-static");
+   end Linker;
+end Main;
