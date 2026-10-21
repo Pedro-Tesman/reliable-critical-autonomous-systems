@@ -165,7 +165,7 @@ package body relib.nic is
 
                     Msg : relib.messages.Message;
                     for Msg'Address use data'Address;
-                    
+
                     Ok  : unsigned_short;
                     pragma Unreferenced (Ok);
                 begin
@@ -179,13 +179,22 @@ package body relib.nic is
                         -- coordenada da VM atual = (pos.x, pos.y)
                         -- coordenada do remetente = (Msg.ps.x, Msg.ps.y)
                         Ok := RawSockets.read (Owner.sfd, pos'Address, 8);
-                        if Long_Integer (pos.x) * Long_Integer (Msg.ps.x) > 0 and Long_Integer (pos.y) * Long_Integer (Msg.ps.y) > 0
-                        then
+
+                        if Owner.use_geo then
+                            if (Long_Integer (pos.x) * Long_Integer (Msg.ps.x) > 0 and Long_Integer (pos.y) * Long_Integer (Msg.ps.y) > 0)
+                            then
+                                Owner.Stats.On_Rx (len);
+                                if Owner.Notify (prot, buf) then
+                                    null;
+                                end if;
+                            end if;
+                        else
                             Owner.Stats.On_Rx (len);
                             if Owner.Notify (prot, buf) then
                                 null;
                             end if;
                         end if;
+
                     end if;
                 end;
             end loop;

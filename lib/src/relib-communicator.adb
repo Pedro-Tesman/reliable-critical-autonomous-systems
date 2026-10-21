@@ -1,11 +1,11 @@
 package body relib.communicator is
 
-    procedure Init (Self : in out Communicator; Addr : relib.messages.Address)
+    procedure Init (Self : in out Communicator; Addr : relib.messages.Address; use_geo : Boolean := False)
     is
     begin
         Self.Addr := Addr;
         Protocol.Attach (Self'Unchecked_Access, Addr);
-        self.Channel.Init;
+        self.Channel.Init (use_geo => use_geo);
     end Init;
 
     procedure Close (Self : in out Communicator) is

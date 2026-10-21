@@ -119,7 +119,7 @@ begin
             end if;
         end receive_msg;
     begin
-        Comm.Init (Addr => My_Port);
+        Comm.Init (Addr => My_Port, use_geo => True);
 
         Fd := Open (Path, 0, 0);
         if Fd = -1 then

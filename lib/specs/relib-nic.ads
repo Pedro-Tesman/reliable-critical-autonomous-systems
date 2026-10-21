@@ -89,6 +89,7 @@ package relib.nic is
         Stats        : relib.nic.stats.Statistics;
         tfd          : Interfaces.C.int;
         sfd          : Interfaces.C.Int;
+        use_geo      : Boolean := False;
     end record;
 
     procedure init (self : in out NIC);

@@ -14,7 +14,7 @@ package relib.communicator is
        new Protocol.Proto_Observer.Concurrent_Observer
              (Default_Capacity) with private;
 
-    procedure Init (Self : in out Communicator; Addr : relib.messages.Address);
+    procedure Init (Self : in out Communicator; Addr : relib.messages.Address; use_geo : Boolean := false);
 
     procedure Close (Self : in out Communicator);
 

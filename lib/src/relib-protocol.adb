@@ -4,9 +4,10 @@ package body relib.protocol is
     Shared_Observed :
        Proto_Observed.Conditionally_Data_Observed (Max_Observers);
 
-    procedure Init (Self : in out Protocol) is
+    procedure Init (Self : in out Protocol; use_geo : Boolean) is
     begin
         Self.Nic.Attach (Self'Unchecked_Access, PROTO_INTERNAL);
+        Self.Nic.use_geo := use_geo; -- i hate this
         Self.Nic.Init;
     end Init;
 
