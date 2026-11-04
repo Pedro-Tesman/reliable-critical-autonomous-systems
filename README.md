@@ -170,6 +170,7 @@ sudo dnf install gcc-gnat gprbuild
 
 ### (Outros)
 Para outras distribuições, verifique seus gerenciadores de pacotes. No caso do Debian e derivados, o pacote disponível é muito antigo e incompatível com o projeto. Recomenda-se usar o Alire (sudo apt install alire), gerenciador de dependencias da Adacore, e instalar um compilador mais recente (preferencialmetne 16.x) ou baixar diretamente o compilador do github da Adacore e adicionar ao PATH do sistema, localmente. 
+
 ---
 
 ## Uso
