@@ -1,10 +1,10 @@
 # RELib — Biblioteca de Comunicação Confiável para Sistemas Autônomos Críticos
 
-[![Language](https://img.shields.io/badge/language-Ada%202012-blue)]()
+[![Language](https://img.shields.io/badge/language-Ada%202022-blue)]()
 [![License](https://img.shields.io/badge/license-GPL--3.0-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-lightgrey)]()
 
-Biblioteca de comunicação de rede para sistemas autônomos críticos, implementada em **Ada 2012 (GNAT)**.
+Biblioteca de comunicação de rede para sistemas autônomos críticos, implementada em **Ada 2022 (GNAT)**.
 Projeto desenvolvido para a disciplina **INE5424 — Sistemas Operacionais II (2026/2)** da UFSC.
 
 **Autores:** Pedro Henrique Tesman · Thiago Seberino Pereira
@@ -131,19 +131,45 @@ Todas as interfaces assíncronas entre camadas são gerenciadas pela biblioteca 
 
 | Dependência | Descrição |
 |---|---|
-| **GNAT** (GCC Ada) | Compilador Ada 2012 com `gprbuild` |
+| **GNAT** (GCC Ada) | Compilador Ada 2022 com `gprbuild` |
 | **QEMU** (`qemu-system-x86_64`) | Emulador para as VMs dos veículos |
 | **KVM** | Aceleração de hardware (módulo `kvm` carregado) |
 | **Python 3** + `matplotlib` | Geração dos gráficos de latência |
 | **Linux x86_64** | Kernel com suporte a `AF_PACKET`, `epoll`, `eventfd`, System V IPC |
 
-### Instalação rápida (Ubuntu/Debian)
+### Instalação (Arch linux)
 
 ```bash
-sudo apt update
-sudo apt install gnat gprbuild qemu-system-x86 python3 python3-venv
+sudo pacman -Syu qemu-full
+
+yay -S gprbuild-bootstrap
+yay -S xmlada
+yay -S gprbuild
+
+sudo  pacman -S gcc-ada
 ```
 
+### (Gentoo linux)
+Para instalar o compilador, é possível adicionar a flag ```ada``` para o gcc do sistema e recompilar. Entretanto, esse processo é demorado por exigir a recompilação dele com potenciais conflitos, além de instalar uma versão não tão nova (embora suficiente). Para um teste rápido pode ser mais oportuno baixar e adicionar o binário do compilador no PATH do sistema localmente.
+Adicione a flag ```ada``` para ```system-devel/gcc```.
+
+```bash
+sudo emerge --ask --oneshot --changed-use sys-devel/gcc
+sudo emerge --ask dev-ada/gprbuild
+```
+Adicione a flag ```qemu_softmmu_targets_x86_64``` para ```app-emulation/qemu```.
+
+```bash
+sudo emerge -a qemu
+```
+### (Fedora)
+```
+sudo dnf install @virtualization
+sudo dnf install gcc-gnat gprbuild
+```
+
+### (Outros)
+Para outras distribuições, verifique seus gerenciadores de pacotes. No caso do Debian e derivados, o pacote disponível é muito antigo e incompatível com o projeto. Recomenda-se usar o Alire (sudo apt install alire), gerenciador de dependencias da Adacore, e instalar um compilador mais recente (preferencialmetne 16.x) ou baixar diretamente o compilador do github da Adacore e adicionar ao PATH do sistema, localmente. 
 ---
 
 ## Uso
