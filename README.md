@@ -1,90 +1,116 @@
-# RELib — Biblioteca de Comunicação Confiável para Sistemas Autônomos Críticos
+# RELib — Reliable Communication Library for Critical Autonomous Systems
 
-[![Language](https://img.shields.io/badge/language-Ada%202022-blue)]()
-[![License](https://img.shields.io/badge/license-GPL--3.0-green)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-lightgrey)]()
+**A safety-oriented network stack for connected autonomous vehicles, written in Ada 2022 (GNAT).**
 
-Biblioteca de comunicação de rede para sistemas autônomos críticos, implementada em **Ada 2022 (GNAT)**.
-Projeto desenvolvido para a disciplina **INE5424 — Sistemas Operacionais II (2026/2)** da UFSC.
-
-**Autores:** Pedro Henrique Tesman · Thiago Seberino Pereira
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+![Language: Ada 2022](https://img.shields.io/badge/Language-Ada%202022-0000AA)
+![Platform: Linux x86_64](https://img.shields.io/badge/Platform-Linux%20x86__64-lightgrey)
+![Course: INE5424](https://img.shields.io/badge/UFSC-INE5424%20Sistemas%20Operacionais%20II-green)
 
 ---
 
-## Visão Geral
+## Overview
 
-A RELib fornece uma pilha de comunicação confiável voltada para cenários de **veículos autônomos conectados em rede**.
-Cada veículo é representado por uma VM QEMU e cada componente do veículo (sensor, powertrain, ECU, etc.) por um processo POSIX.
+**RELib** is a reliable communication library for critical autonomous systems, built around the scenario of networked autonomous vehicles. Each vehicle is modeled as a QEMU virtual machine, and each vehicle component (sensor, powertrain, ECU, GPS receiver, etc.) is modeled as a POSIX process running inside that VM.
 
-A biblioteca suporta dois meios de transporte, ambos transparentes para o código da aplicação:
+The library provides a **unified API** for all agents — whether they are entire autonomous systems (VMs) or components inside a single system (processes). The same `Send` / `Receive` pair works over either transport, and the transport is selected only at initialization time:
 
-| Meio | Classe | Escopo |
+| Transport | Class | Scope |
 |---|---|---|
-| **Rede Ethernet** (raw sockets `AF_PACKET`) | `NetEngine` | Comunicação **inter-VM** (entre veículos) |
-| **Memória compartilhada** (System V IPC) | `IPCEngine` | Comunicação **intra-VM** (entre componentes) |
+| Ethernet (raw `AF_PACKET` sockets) | `NetEngine` | Inter-VM communication (vehicle ↔ vehicle) |
+| Shared memory (System V IPC) | `IPCEngine` | Intra-VM communication (component ↔ component) |
 
-Adicionalmente, a biblioteca provê um **mecanismo de Sincronização PTP (IEEE 1588)** assíncrono para os relógios das VMs, gerido via raw sockets e apoiado por um módulo de kernel (`ptp.ko`) customizado.
+On top of that, the library includes an asynchronous **PTP (IEEE 1588)** clock-synchronization mechanism backed by a custom Linux kernel module (`ptp.ko`) that exposes a logical clock through `/dev/ptp`.
 
-A API é unificada: o mesmo par `Comm.Send` / `Comm.Receive` funciona sobre qualquer Engine — basta trocar o ponteiro na inicialização.
+The project was developed for **INE5424 — Operating Systems II (2026/2)** at the **Federal University of Santa Catarina (UFSC)**, by **Pedro Henrique Tesman** and **Thiago Seberino Pereira**.
 
 ---
 
-## Arquitetura
+## Project Story: Why Ada Instead of C++?
 
-A pilha é organizada em 4 camadas, da mais baixa para a mais alta:
+This is the part of the project we are most proud of, so it deserves its own section.
+
+The course proposal specified **C++ using only the C Standard Library and the C++ Standard Library on native POSIX** (with a footnote explicitly allowing languages at an equivalent or lower level of platform abstraction). Our group made a deliberate, slightly unusual choice: **we implemented the entire project in Ada 2022 (GNAT)**.
+
+The reasoning:
+
+- **Safety-critical domain.** The project is about *critical autonomous systems* — vehicles, sensors, ECUs. Ada was designed from the ground up for exactly this domain: strong typing, range and discriminant checks, compile-time contracts, and a tasking model with `protected` objects that eliminates data races *by construction*.
+- **Native concurrency.** Ada tasks and protected objects are language primitives — no dependency on `libpthread`, no manual mutex/semaphore bookkeeping for shared state. The compiler enforces that shared data is accessed through protected types.
+- **The Observer/Observed pattern maps cleanly.** The asynchronous event model required by the proposal (synchronous and concurrent Observer/Observed variants, blocking `updated()` on a semaphore, condition-based notification) is expressed directly with Ada protected objects and tasking.
+- **Direct POSIX access is still possible.** We wrote our own bindings (`rawsockets.ads`, `ipc.ads`) using `Interfaces.C`, at the same abstraction level as C/C++.
+
+**Neither of us had any prior experience with Ada.** We learned the language while building the library — from the first raw-socket frame to the PTP kernel-module interface. That learning curve was one of the most interesting challenges of the project, and it paid off: the final codebase is compact, strongly typed, and race-free by construction rather than by convention.
+
+### Delivery 3: Ada + GNAT's Automatic C Bindings
+
+For the third delivery (temporal synchronization), a kernel module was required to encapsulate the logical clock adjusted by PTP. We wrote the **user-space driver in Ada**, calling into the kernel module's interface through **GNAT's automatic C bindings** (`pragma Import` / `Interfaces.C`). Interfacing a high-level, strongly typed language with a low-level kernel ABI — with no manual glue code — was another challenge we particularly enjoyed.
+
+### Delivery 4: Out-of-Scope GPS Device Simulation, and an Early, Agreed Conclusion
+
+In the fourth delivery (spatial synchronization), the original scope called for a kernel module exposing each VM's coordinates. We went **beyond the scope**: we implemented a **simulated GPS device using the QEMU API** and wrote a **driver to communicate with it** — a full device-simulation + driver exercise that was not originally required.
+
+This decision, combined with the quality level we had demonstrated across the previous deliveries, led us to **agree with the instructor to conclude the project at Delivery 4** rather than continuing through all seven stages. The repository therefore contains the complete work for Deliveries 1–4, including the PTP synchronization tests (`t9_ptp_test`) and the GPS simulation module.
+
+> **In short:** the proposal asked for C++, we chose Ada for its safety properties, learned it from scratch, wrote the kernel-module driver using GNAT's automatic C bindings, and closed the project one delivery early — by agreement with the instructor — after adding an out-of-scope QEMU-based GPS device simulation and driver.
+
+---
+
+## Architecture
+
+The stack is organized in four layers, from lowest to highest:
 
 ```
-Communicator   ← ponto final usado pelo código cliente (bloqueia em Receive)
-│   é um Concurrent_Observer<FrameBuffer_Access, Port>
+Communicator   ← endpoint used by client code (blocks in Receive)
+│   is a Concurrent_Observer<FrameBuffer_Access, Port>
 ▼
-Protocol       ← multiplexa por Port; escreve/lê o cabeçalho de protocolo
-│   é um Conditional_Data_Observer
+Protocol       ← multiplexes by Port; writes/reads the protocol header
+│   is a Conditional_Data_Observer
 ▼
-NIC            ← pool fixo de FrameBuffer; endereço MAC; Observer/Observed
-│   usa internamente
+NIC            ← fixed pool of FrameBuffers; MAC address; Observer/Observed
+│   uses internally
 ▼
-Engine         ← classe abstrata com duas implementações concretas:
+Engine         ← abstract class with two concrete implementations:
 │
-├── NetEngine     (raw socket AF_PACKET, comunicação inter-VM)
-└── IPCEngine     (memória compartilhada System V, comunicação intra-VM)
+├── NetEngine     (AF_PACKET raw socket, inter-VM communication)
+└── IPCEngine     (System V shared memory, intra-VM communication)
 ```
 
-Todas as interfaces assíncronas entre camadas são gerenciadas pela biblioteca genérica **obslib**, que implementa o padrão **Observer/Observed** em duas variantes (síncrona e concorrente).
+All asynchronous interfaces between layers are managed by the generic `obslib` library, which implements the Observer/Observed pattern in two variants (synchronous and concurrent).
 
-### Diagrama de Fluxo de Dados
+### Data Flow
 
 ```
-┌─────────────────────── VM 1 ───────────────────────┐     ┌─── VM 2 ───┐
-│                                                    │     │            │
-│  Sensor ──(IPC)──▶ RCU ──(NetEngine)──────────────────▶ RCU ──(IPC)──▶ Sensor
-│                     ▲                              │     │  │         │
-│                     └──(IPC)── Powertrain          │     │  └─ ...    │
-└────────────────────────────────────────────────────┘     └────────────┘
+┌───────────────────────── VM 1 ─────────────────────────┐     ┌───── VM 2 ─────┐
+│                                                        │     │                │
+│  Sensor ──(IPC)──▶ RCU ──(NetEngine)──────────────────▶ RCU ──(IPC)──▶ Sensor │
+│                     ▲                                  │     │  │             │
+│                     └──(IPC)── Powertrain              │     │  └── ...       │
+└────────────────────────────────────────────────────────┘     └────────────────┘
 ```
 
 ---
 
-## Estrutura do Repositório
+## Repository Structure
 
 ```
 .
 ├── lib/
-│   ├── specs/              # Especificações Ada (.ads)
-│   │   ├── relib.ads                   # Pacote raiz
-│   │   ├── relib-engine.ads            # Engine (classe abstrata)
+│   ├── specs/              # Ada specifications (.ads)
+│   │   ├── relib.ads                   # Root package
+│   │   ├── relib-engine.ads            # Engine (abstract class)
 │   │   ├── relib-engine-netengine.ads  # NetEngine (raw sockets)
 │   │   ├── relib-engine-ipcengine.ads  # IPCEngine (shared memory)
-│   │   ├── relib-nic.ads              # NIC (pool de buffers, task Rx)
-│   │   ├── relib-protocol.ads         # Protocol (multiplexação por Port)
-│   │   ├── relib-communicator.ads     # Communicator (API pública)
-│   │   ├── relib-ethernet.ads         # Tipos Ethernet (MAC, Frame, etc.)
-│   │   ├── relib-message.ads          # Tipo Message (payload 30 bytes)
-│   │   ├── obslib.ads                 # Observer/Observed (genérico)
-│   │   ├── obslib-observer.ads        # Observer (fila bloqueante)
-│   │   ├── obslib-observed.ads        # Observed (tabela de observers)
-│   │   ├── rawsockets.ads            # Bindings POSIX (sockets, epoll)
-│   │   └── ipc.ads                   # Bindings System V IPC
-│   └── src/                # Implementações Ada (.adb)
+│   │   ├── relib-nic.ads               # NIC (buffer pool, Rx task)
+│   │   ├── relib-protocol.ads          # Protocol (Port multiplexing)
+│   │   ├── relib-communicator.ads      # Communicator (public API)
+│   │   ├── relib-ethernet.ads          # Ethernet types (MAC, Frame, etc.)
+│   │   ├── relib-message.ads           # Message type (30-byte payload)
+│   │   ├── obslib.ads                  # Observer/Observed (generic)
+│   │   ├── obslib-observer.ads         # Observer (blocking queue)
+│   │   ├── obslib-observed.ads         # Observed (observer table)
+│   │   ├── rawsockets.ads              # POSIX bindings (sockets, epoll)
+│   │   └── ipc.ads                     # System V IPC bindings
+│   └── src/                # Ada implementations (.adb)
 │       ├── relib-engine-netengine.adb
 │       ├── relib-engine-ipcengine.adb
 │       ├── relib-nic.adb
@@ -93,165 +119,171 @@ Todas as interfaces assíncronas entre camadas são gerenciadas pela biblioteca 
 │       ├── obslib-observer.adb
 │       └── obslib-observed.adb
 ├── vm/
-│   ├── src/                # Programas de teste (t1..t7)
-│   │   ├── t1/             # MULTPING  — anel de pings entre 5 VMs
-│   │   ├── t2/             # UNIQUEPING — ping único isolado (50 repetições)
-│   │   ├── t3/             # IPC funcional (3 processos)
-│   │   ├── t4/             # RCU2RCU — ping direto entre 2 VMs
-│   │   ├── t5/             # IPCPING — 5 processos com latência
-│   │   ├── t6/             # CROSSVM — cross-VM via bridge RCU
-│   │   ├── t7/             # BCASTALL — broadcast para todos os veículos
-│   │   ├── t8/             # Legado de testes da PTP FSM
-│   │   └── t9_ptp_test/    # Sincronização temporal (Daemon Mestre/Escravo PTP)
-│   ├── kernel/             # Kernel Linux (bzImage) para as VMs
-│   │   └── modules/        # Módulos de Kernel
-│   │       ├── ptp.ko      # Relógio lógico via dispositivo /dev/ptp
-│   │       └── src/        # Fonte do módulo ptp.ko
-│   └── disk/               # Imagem de disco (rootfs.img)
+│   ├── src/                # Test programs (t1..t7, t9)
+│   │   ├── t1/             # MULTPING   — ping ring across 5 VMs
+│   │   ├── t2/             # UNIQUEPING — single isolated ping (50 repetitions)
+│   │   ├── t3/             # Functional IPC (3 processes)
+│   │   ├── t4/             # RCU2RCU    — direct ping between 2 VMs
+│   │   ├── t5/             # IPCPING    — 5 processes with latency measurement
+│   │   ├── t6/             # CROSSVM    — cross-VM via RCU bridge
+│   │   ├── t7/             # BCASTALL   — broadcast to all vehicles
+│   │   ├── t8/             # Legacy PTP FSM tests
+│   │   └── t9_ptp_test/    # Temporal synchronization (PTP Master/Slave daemon)
+│   ├── kernel/             # Linux kernel (bzImage) for the VMs
+│   │   └── modules/        # Kernel modules
+│   │       ├── ptp.ko      # Logical clock via /dev/ptp device
+│   │       └── src/        # Source of the ptp.ko module
+│   └── disk/               # Disk image (rootfs.img)
 ├── scripts/
-│   ├── install-app.sh      # Instala binário no rootfs da VM
-│   ├── plot-latency.py     # Gera gráficos de latência (boxplot, CDF, histograma)
-│   └── requirements.txt    # Dependências Python (matplotlib)
+│   ├── install-app.sh      # Installs binary into the VM rootfs
+│   ├── mocked gps module   # GPS device simulation (QEMU API)
+│   ├── plot-latency.py     # Generates latency plots (boxplot, CDF, histogram)
+│   └── requirements.txt    # Python dependencies (matplotlib)
 ├── doc/
-│   ├── r1.md               # Relatório da Etapa 1
-│   ├── r2.md               # Relatório da Etapa 2
-│   ├── latency_boxplot.png # Boxplot de RTT por teste
-│   ├── latency_cdf.png     # CDF de RTT por teste
-│   └── latency_hist.png    # Histogramas de RTT por teste
-├── logs/                   # Logs de saída das VMs (gerados em runtime)
-├── build/                  # Artefatos de compilação
-├── relib.gpr               # Projeto GNAT (biblioteca estática)
-├── Makefile                # Build, execução de testes e geração de plots
+│   ├── r1.md               # Delivery 1 report
+│   ├── r2.md               # Delivery 2 report
+│   ├── latency_boxplot.png # RTT boxplot per test
+│   ├── latency_cdf.png     # RTT CDF per test
+│   └── latency_hist.png    # RTT histograms per test
+├── logs/                   # VM output logs (generated at runtime)
+├── build/                  # Build artifacts
+├── relib.gpr               # GNAT project (static library)
+├── Makefile                # Build, test execution, and plot generation
 └── LICENSE                 # GNU GPL v3
 ```
 
 ---
 
-## Pré-requisitos
+## Prerequisites
 
-| Dependência | Descrição |
+| Dependency | Description |
 |---|---|
-| **GNAT** (GCC Ada) | Compilador Ada 2022 com `gprbuild` |
-| **QEMU** (`qemu-system-x86_64`) | Emulador para as VMs dos veículos |
-| **KVM** | Aceleração de hardware (módulo `kvm` carregado) |
-| **Python 3** + `matplotlib` | Geração dos gráficos de latência |
-| **Linux x86_64** | Kernel com suporte a `AF_PACKET`, `epoll`, `eventfd`, System V IPC |
+| GNAT (GCC Ada) | Ada 2022 compiler with `gprbuild` |
+| QEMU (`qemu-system-x86_64`) | Emulator for the vehicle VMs |
+| KVM | Hardware acceleration (`kvm` module loaded) |
+| Python 3 + matplotlib | Latency plot generation |
+| Linux x86_64 | Kernel with `AF_PACKET`, `epoll`, `eventfd`, System V IPC support |
 
-### Instalação (Arch linux)
+### Installation
+
+**Arch Linux**
 
 ```bash
 sudo pacman -Syu qemu-full
-
 yay -S gprbuild-bootstrap
 yay -S xmlada
 yay -S gprbuild
-
-sudo  pacman -S gcc-ada
+sudo pacman -S gcc-ada
 ```
 
-### (Gentoo linux)
-Para instalar o compilador, é possível adicionar a flag ```ada``` para o gcc do sistema e recompilar. Entretanto, esse processo é demorado por exigir a recompilação dele com potenciais conflitos, além de instalar uma versão não tão nova (embora suficiente). Para um teste rápido pode ser mais oportuno baixar e adicionar o binário do compilador no PATH do sistema localmente.
-Adicione a flag ```ada``` para ```system-devel/gcc```.
+**Gentoo Linux**
+
+Add the `ada` flag to the system GCC and rebuild (slow, but works). For a quick test, downloading a prebuilt Adacore compiler and adding it to your local `PATH` is often more practical.
 
 ```bash
 sudo emerge --ask --oneshot --changed-use sys-devel/gcc
 sudo emerge --ask dev-ada/gprbuild
 ```
-Adicione a flag ```qemu_softmmu_targets_x86_64``` para ```app-emulation/qemu```.
+
+Add the `qemu_softmmu_targets_x86_64` flag to `app-emulation/qemu`:
 
 ```bash
 sudo emerge -a qemu
 ```
-### (Fedora)
-```
+
+**Fedora**
+
+```bash
 sudo dnf install @virtualization
 sudo dnf install gcc-gnat gprbuild
 ```
 
-### (Outros)
-Para outras distribuições, verifique seus gerenciadores de pacotes. No caso do Debian e derivados, o pacote disponível é muito antigo e incompatível com o projeto. Recomenda-se usar o Alire (sudo apt install alire), gerenciador de dependencias da Adacore, e instalar um compilador mais recente (preferencialmetne 16.x) ou baixar diretamente o compilador do github da Adacore e adicionar ao PATH do sistema, localmente. 
+**Other distributions**
+
+Check your package manager. On Debian and derivatives, the packaged GNAT is too old and incompatible with the project. We recommend using [Alire](https://alire.ada.dev/) (`sudo apt install alire`) or downloading a recent compiler (preferably 16.x) directly from Adacore's GitHub and adding it to your local `PATH`.
 
 ---
 
-## Uso
+## Usage
 
-### Build e execução completa (todos os testes)
+### Build and run everything
 
 ```bash
 make
 ```
 
-Esse comando:
-1. Limpa logs anteriores
-2. Compila e executa os 7 testes (`t1`..`t7`) em sequência, cada um em 5 VMs QEMU
-3. Gera gráficos de latência em `doc/`
+This command:
 
-### Executar um teste específico
+1. Cleans previous logs
+2. Builds and runs tests `t1..t7` in sequence, each on 5 QEMU VMs
+3. Generates latency plots in `doc/`
+
+### Run a specific test
 
 ```bash
 make run-one TEST=t1
 ```
 
-### Listar testes disponíveis
+### List available tests
 
 ```bash
 make list-tests
 ```
 
-### Apenas gerar gráficos (após execução)
+### Generate plots only (after running tests)
 
 ```bash
 make plot
 ```
 
-### Gerenciar VMs manualmente
+### Manage VMs manually
 
 ```bash
-make up-vms             # Inicia 5 VMs (padrão)
-make up-vms NUM_VMS=3   # Inicia N VMs
-make up-vm              # Inicia 1 VM interativa (nographic)
-make stop-vms           # Encerra todas as VMs
+make up-vms             # Start 5 VMs (default)
+make up-vms NUM_VMS=3   # Start N VMs
+make up-vm              # Start 1 interactive VM (nographic)
+make stop-vms           # Stop all VMs
 ```
 
 ---
 
-## Testes
+## Tests
 
-### Inter-VM (NetEngine — raw sockets Ethernet)
+### Inter-VM (NetEngine — Ethernet raw sockets)
 
-| Teste | Descrição | VMs |
+| Test | Description | VMs |
 |---|---|---|
-| **t1** — MULTPING | Anel de pings entre VMs, 10 pings por rodada | 5 |
-| **t2** — UNIQUEPING | Ping único por rodada, 50 repetições do anel | 5 |
-| **t4** — RCU2RCU | Ping direto ponto-a-ponto entre 2 VMs | 2 |
+| `t1` — MULTPING | Ping ring across VMs, 10 pings per round | 5 |
+| `t2` — UNIQUEPING | Single ping per round, 50 ring repetitions | 5 |
+| `t4` — RCU2RCU | Direct point-to-point ping between 2 VMs | 2 |
 
-### Intra-VM (IPCEngine — memória compartilhada)
+### Intra-VM (IPCEngine — shared memory)
 
-| Teste | Descrição | Processos |
+| Test | Description | Processes |
 |---|---|---|
-| **t3** — IPC Funcional | Validação PING/PONG/DONE com 3 processos | 3 |
-| **t5** — IPCPING | All-to-all com medição de latência | 5 |
+| `t3` — Functional IPC | PING/PONG/DONE validation with 3 processes | 3 |
+| `t5` — IPCPING | All-to-all with latency measurement | 5 |
 
-### Integração (NetEngine + IPCEngine via Bridge RCU)
+### Integration (NetEngine + IPCEngine via RCU bridge)
 
-| Teste | Descrição | VMs × Processos |
+| Test | Description | VMs × Processes |
 |---|---|---|
-| **t6** — CROSSVM | Sensor↔Sensor entre 2 VMs via bridge RCU | 2 × 2 |
-| **t7** — BCASTALL | Broadcast de VM 1 para todas as outras 4 VMs | 5 × 2 |
+| `t6` — CROSSVM | Sensor ↔ Sensor between 2 VMs via RCU bridge | 2 × 2 |
+| `t7` — BCASTALL | Broadcast from VM 1 to all other 4 VMs | 5 × 2 |
 
-### Sincronização Temporal (PTP IEEE 1588)
+### Temporal Synchronization (PTP IEEE 1588)
 
-| Teste | Descrição | VMs |
+| Test | Description | VMs |
 |---|---|---|
-| **t9_ptp_test** | Handshake PTP entre Mestre e múltiplos Escravos ajustando o Relógio Lógico do SO (módulo `/dev/ptp`) | 5 |
+| `t9_ptp_test` | PTP handshake between Master and multiple Slaves, adjusting the OS logical clock (`/dev/ptp` module) | 5 |
 
 ---
 
-## Resultados de Latência
+## Latency Results
 
-Resultados obtidos com 5 VMs QEMU + KVM habilitado (host Linux x86_64):
+Measured with 5 QEMU VMs + KVM enabled (Linux x86_64 host):
 
-| Tag | n | Média (μs) | Mediana (μs) | p95 (μs) | p99 (μs) | Min (μs) | Max (μs) | σ (μs) |
+| Tag | n | Mean (µs) | Median (µs) | p95 (µs) | p99 (µs) | Min (µs) | Max (µs) | σ (µs) |
 |---|---|---|---|---|---|---|---|---|
 | MULTPING | 50 | 54.9 | 16.0 | 224.5 | 284.1 | 10.0 | 312.0 | 82.0 |
 | UNIQUEPING | 125 | 52.7 | 14.0 | 215.2 | 305.3 | 10.0 | 392.0 | 80.4 |
@@ -260,16 +292,16 @@ Resultados obtidos com 5 VMs QEMU + KVM habilitado (host Linux x86_64):
 | CROSSVM | 50 | 442.0 | 433.5 | 561.3 | 585.3 | 316.0 | 600.0 | 67.2 |
 | BCASTALL | 200 | 1432.1 | 1553.5 | 2435.0 | 2532.5 | 362.0 | 2663.0 | 701.4 |
 
-### Destaques
+### Highlights
 
-- **Inter-VM pura** (MULTPING/UNIQUEPING): medianas de ~14–16 μs — rede virtual QEMU com multicast UDP é muito eficiente para Ethernet broadcast
-- **Intra-VM** (IPCPING): ~23 ms de média — custo de mutexação via semáforos System V e contenção no ring buffer com 5 processos
-- **Cross-VM** (CROSSVM): mediana de ~433 μs — inclui 4 travessias IPC + 2 travessias de rede
-- **Broadcast total** (BCASTALL): mediana de ~1.5 ms — broadcast para 4 VMs com coleta de 4 ACKs completos
+- **Pure inter-VM (MULTPING/UNIQUEPING):** medians of ~14–16 µs — the virtual QEMU network with multicast UDP is very efficient for Ethernet broadcast.
+- **Intra-VM (IPCPING):** ~23 ms mean — cost of mutexing via System V semaphores and ring-buffer contention with 5 processes.
+- **Cross-VM (CROSSVM):** ~433 µs median — includes 4 IPC crossings + 2 network crossings.
+- **Full broadcast (BCASTALL):** ~1.5 ms median — broadcast to 4 VMs with collection of all 4 ACKs.
 
 ---
 
-## API — Exemplo de Uso
+## API Example
 
 ```ada
 with RELib.Communicator; use RELib.Communicator;
@@ -282,32 +314,42 @@ procedure Main is
    Rx_Msg     : Message;
    Sender     : RELib.Protocol.Address;
 begin
-   --  Inicializa o comunicador (cria Engine + NIC + Protocol internamente)
+   --  Initialize the communicator (creates Engine + NIC + Protocol internally)
    Comm.Init (Addr => (Paddr => (others => 0), Port_Num => 0));
 
-   --  Envia uma mensagem (broadcast)
+   --  Send a message (broadcast)
    Tx_Msg.Data := (others => 16#42#);
    Comm.Send (Tx_Msg);
 
-   --  Recebe uma mensagem (bloqueante)
+   --  Receive a message (blocking)
    Comm.Receive (Rx_Msg, Sender);
 
-   --  Encerra
+   --  Shut down
    Comm.Close;
 end Main;
 ```
 
 ---
 
-## Por que Ada?
+## Why Ada? (Technical Summary)
 
-- **Tasking nativo**: tasks e protected objects são primitivas da linguagem, sem dependência de `libpthread`
-- **Tipagem forte**: discriminantes, faixas e contratos verificados em tempo de compilação
-- **Concorrência segura**: o compilador exige que objetos compartilhados sejam `protected types`, eliminando data races por construção
-- **Acesso POSIX direto**: bindings próprios (`rawsockets.ads`, `ipc.ads`) usam `Interfaces.C` no mesmo nível de abstração que C/C++
+- **Native tasking:** tasks and protected objects are language primitives — no dependency on `libpthread`.
+- **Strong typing:** discriminants, ranges, and contracts checked at compile time.
+- **Safe concurrency:** the compiler requires shared objects to be protected types, eliminating data races by construction.
+- **Direct POSIX access:** our own bindings (`rawsockets.ads`, `ipc.ads`) use `Interfaces.C` at the same abstraction level as C/C++.
+- **Automatic C bindings:** GNAT's `pragma Import` let us write the user-space driver for the `ptp.ko` kernel module entirely in Ada.
 
 ---
 
-## Licença
+## License
 
-Este projeto é distribuído sob a [GNU General Public License v3.0](LICENSE).
+This project is distributed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE) for details.
+
+---
+
+## Authors
+
+- **Pedro Henrique Tesman** — [@Pedro-Tesman](https://github.com/Pedro-Tesman)
+- **Thiago Seberino Pereira** — [@Thiaguuw](https://github.com/Thiaguuw)
+
+Developed for **INE5424 — Operating Systems II (2026/2)**, Federal University of Santa Catarina (UFSC).
